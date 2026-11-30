@@ -1,0 +1,19 @@
+[package]
+name = "softaux-flac-plugin"
+description = "The FLAC decoder plugin for the Softaux Audio Player"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+softaux-flac.workspace = true
+wit-bindgen.workspace = true
+
+[lints]
+workspace = true
