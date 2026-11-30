@@ -4,6 +4,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "equalizer/filters",
     "flac/decoder",
     "flac/plugin",
     "spectrum/levels",
@@ -15,6 +16,7 @@ members = [
 # What builds and tests natively. The plugin crates are built for
 # wasm32-unknown-unknown and are named explicitly when they are.
 default-members = [
+    "equalizer/filters",
     "flac/decoder",
     "spectrum/levels",
     "support/dsp",
