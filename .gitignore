@@ -45,3 +45,6 @@ Thumbs.db
 # Test results written by ci/test-trx.py, and the uploader CI downloads
 /TestResults/
 /nornheim-upload
+
+# Packages built by ci/pack-plugin.sh
+/dist/

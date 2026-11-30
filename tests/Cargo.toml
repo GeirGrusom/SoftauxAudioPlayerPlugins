@@ -12,8 +12,11 @@ publish.workspace = true
 softaux-pack.workspace = true
 
 [dev-dependencies]
+pollster.workspace = true
 softaux-plugin-host.workspace = true
+softaux-visualization-host.workspace = true
 wasmtime.workspace = true
+wgpu.workspace = true
 
 [lints]
 workspace = true

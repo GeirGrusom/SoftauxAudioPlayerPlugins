@@ -1,0 +1,19 @@
+[package]
+name = "softaux-spectrum-plugin"
+description = "The spectrum analyser visualizer plugin for the Softaux Audio Player"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+softaux-spectrum-levels.workspace = true
+wit-bindgen.workspace = true
+
+[lints]
+workspace = true
