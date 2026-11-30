@@ -140,6 +140,7 @@ fn lands_on(audio: &Audio, sample: u64) -> bool {
 
 // Where a seek lands.
 
+// nornheim: SOFT-43
 #[test]
 fn seek_to_the_start_of_a_frame_gives_the_audio_from_that_sample_on() {
     let audio = Layout::fixed(200).build();
@@ -147,6 +148,7 @@ fn seek_to_the_start_of_a_frame_gives_the_audio_from_that_sample_on() {
     assert!(lands_on(&audio, 123 * BLOCK as u64));
 }
 
+// nornheim: SOFT-43
 #[test]
 fn seek_into_a_frame_gives_the_audio_from_that_sample_on() {
     let audio = Layout::fixed(200).build();
@@ -154,6 +156,7 @@ fn seek_into_a_frame_gives_the_audio_from_that_sample_on() {
     assert!(lands_on(&audio, 123 * BLOCK as u64 + 1777));
 }
 
+// nornheim: SOFT-43
 #[test]
 fn seek_to_the_last_sample_gives_that_one_sample() {
     let audio = Layout::fixed(200).build();
@@ -162,6 +165,7 @@ fn seek_to_the_last_sample_gives_that_one_sample() {
     assert_eq!(audio_from(&audio, last), audio.samples[last as usize..]);
 }
 
+// nornheim: SOFT-43
 #[test]
 fn seek_in_a_stream_of_a_few_frames_gives_the_audio_from_that_sample_on() {
     let audio = Layout::fixed(3).build();
@@ -169,6 +173,7 @@ fn seek_in_a_stream_of_a_few_frames_gives_the_audio_from_that_sample_on() {
     assert!(lands_on(&audio, 5000));
 }
 
+// nornheim: SOFT-43
 #[test]
 fn seek_returns_the_sample_asked_for() {
     let audio = Layout::fixed(200).build();
@@ -177,6 +182,7 @@ fn seek_returns_the_sample_asked_for() {
     assert_eq!(reader.seek(500_123).unwrap(), 500_123);
 }
 
+// nornheim: SOFT-43
 #[test]
 fn position_after_a_seek_is_the_sample_asked_for() {
     let audio = Layout::fixed(200).build();
@@ -187,6 +193,7 @@ fn position_after_a_seek_is_the_sample_asked_for() {
     assert_eq!(reader.position(), 500_123);
 }
 
+// nornheim: SOFT-43
 #[test]
 fn first_block_after_a_seek_says_it_starts_at_the_sample_asked_for() {
     let audio = Layout::fixed(200).build();
@@ -198,6 +205,7 @@ fn first_block_after_a_seek_says_it_starts_at_the_sample_asked_for() {
     assert_eq!(block.first_sample(), 500_123);
 }
 
+// nornheim: SOFT-43
 #[test]
 fn seek_back_after_a_seek_forward_gives_the_audio_from_the_earlier_sample_on() {
     let audio = Layout::fixed(200).build();
@@ -209,6 +217,7 @@ fn seek_back_after_a_seek_forward_gives_the_audio_from_the_earlier_sample_on() {
     assert!(rest(&mut reader) == audio.samples[40_000..]);
 }
 
+// nornheim: SOFT-43
 #[test]
 fn seek_to_the_start_after_decoding_to_the_end_gives_the_whole_audio_again() {
     let audio = Layout::fixed(200).build();
@@ -222,6 +231,7 @@ fn seek_to_the_start_after_decoding_to_the_end_gives_the_whole_audio_again() {
 
 // The end.
 
+// nornheim: SOFT-43
 #[test]
 fn seek_to_the_length_of_the_stream_returns_the_length() {
     let audio = Layout::fixed(200).build();
@@ -231,6 +241,7 @@ fn seek_to_the_length_of_the_stream_returns_the_length() {
     assert_eq!(reader.seek(length).unwrap(), length);
 }
 
+// nornheim: SOFT-43
 #[test]
 fn seek_beyond_the_end_returns_the_length() {
     let audio = Layout::fixed(200).build();
@@ -240,6 +251,7 @@ fn seek_beyond_the_end_returns_the_length() {
     assert_eq!(reader.seek(length + 1_000_000).unwrap(), length);
 }
 
+// nornheim: SOFT-43
 #[test]
 fn decoding_after_a_seek_beyond_the_end_gives_the_end_of_the_audio() {
     let audio = Layout::fixed(200).build();
@@ -249,6 +261,7 @@ fn decoding_after_a_seek_beyond_the_end_gives_the_end_of_the_audio() {
 
 // Kinds of stream.
 
+// nornheim: SOFT-43
 #[test]
 fn seek_in_a_stream_with_a_seek_table_gives_the_audio_from_that_sample_on() {
     let audio = Layout {
@@ -260,6 +273,7 @@ fn seek_in_a_stream_with_a_seek_table_gives_the_audio_from_that_sample_on() {
     assert!(lands_on(&audio, 123 * BLOCK as u64 + 1777));
 }
 
+// nornheim: SOFT-43
 #[test]
 fn seek_before_the_first_point_of_a_seek_table_gives_the_audio_from_that_sample_on() {
     let audio = Layout {
@@ -271,6 +285,7 @@ fn seek_before_the_first_point_of_a_seek_table_gives_the_audio_from_that_sample_
     assert!(lands_on(&audio, 17));
 }
 
+// nornheim: SOFT-43
 #[test]
 fn seek_with_a_seek_table_whose_offsets_are_wrong_gives_the_audio_from_that_sample_on() {
     // Every point lies a good many frames further on than it says.
@@ -284,6 +299,7 @@ fn seek_with_a_seek_table_whose_offsets_are_wrong_gives_the_audio_from_that_samp
     assert!(lands_on(&audio, 123 * BLOCK as u64 + 1777));
 }
 
+// nornheim: SOFT-43
 #[test]
 fn seek_in_a_stream_of_variable_block_size_gives_the_audio_from_that_sample_on() {
     let audio = Layout {
@@ -296,6 +312,7 @@ fn seek_in_a_stream_of_variable_block_size_gives_the_audio_from_that_sample_on()
     assert!(lands_on(&audio, 400_321));
 }
 
+// nornheim: SOFT-43
 #[test]
 fn seek_in_a_stream_of_variable_block_size_with_a_seek_table_gives_the_audio_from_that_sample_on() {
     let audio = Layout {
@@ -309,6 +326,7 @@ fn seek_in_a_stream_of_variable_block_size_with_a_seek_table_gives_the_audio_fro
     assert!(lands_on(&audio, 400_321));
 }
 
+// nornheim: SOFT-43
 #[test]
 fn seek_in_an_old_stream_that_counts_samples_without_the_mark_gives_the_audio_from_that_sample_on()
 {
@@ -322,6 +340,7 @@ fn seek_in_an_old_stream_that_counts_samples_without_the_mark_gives_the_audio_fr
     assert!(lands_on(&audio, 400_321));
 }
 
+// nornheim: SOFT-43
 #[test]
 fn seek_in_a_stream_whose_last_frame_is_short_gives_the_audio_from_that_sample_on() {
     let mut blocks = vec![BLOCK; 200];
@@ -335,6 +354,7 @@ fn seek_in_a_stream_whose_last_frame_is_short_gives_the_audio_from_that_sample_o
     assert!(lands_on(&audio, 200 * BLOCK as u64 + 5));
 }
 
+// nornheim: SOFT-43
 #[test]
 fn seek_in_a_stream_of_unknown_length_gives_the_audio_from_that_sample_on() {
     let audio = Layout {
@@ -346,6 +366,7 @@ fn seek_in_a_stream_of_unknown_length_gives_the_audio_from_that_sample_on() {
     assert!(lands_on(&audio, 123 * BLOCK as u64 + 1777));
 }
 
+// nornheim: SOFT-43
 #[test]
 fn seek_beyond_the_end_of_a_stream_of_unknown_length_returns_the_length_it_turns_out_to_have() {
     let audio = Layout {
@@ -368,6 +389,7 @@ fn false_header() -> Vec<u8> {
     frame[..length].to_vec()
 }
 
+// nornheim: SOFT-43
 #[test]
 fn bytes_planted_in_the_audio_are_a_frame_header_that_checks_out() {
     let header = parse_frame_header(&false_header()).unwrap();
@@ -375,6 +397,7 @@ fn bytes_planted_in_the_audio_are_a_frame_header_that_checks_out() {
     assert_eq!((header.number, header.block_size), (3, BLOCK as u32));
 }
 
+// nornheim: SOFT-43
 #[test]
 fn seek_past_audio_that_looks_like_frame_headers_gives_the_audio_from_that_sample_on() {
     let audio = Layout {
@@ -386,6 +409,7 @@ fn seek_past_audio_that_looks_like_frame_headers_gives_the_audio_from_that_sampl
     assert!(lands_on(&audio, 123 * BLOCK as u64 + 1777));
 }
 
+// nornheim: SOFT-43
 #[test]
 fn seek_past_audio_that_looks_like_frame_headers_reads_as_little_as_without_them() {
     let plain = Layout::fixed(200).build();
@@ -405,6 +429,7 @@ fn seek_past_audio_that_looks_like_frame_headers_reads_as_little_as_without_them
 
 // How much is read.
 
+// nornheim: SOFT-43
 #[test]
 fn opening_and_seeking_in_an_hour_of_audio_reads_less_than_two_mebibytes() {
     // An hour of 8-bit mono at 8 kHz, stored as it is: 28.8 MB.

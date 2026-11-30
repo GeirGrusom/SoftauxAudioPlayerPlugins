@@ -65,6 +65,7 @@ fn reference_bytes(path: &Path) -> Vec<u8> {
 
 // The standard files: what every decoder must play.
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn every_standard_file_decodes_to_audio_with_the_md5_it_states() {
@@ -78,6 +79,7 @@ fn every_standard_file_decodes_to_audio_with_the_md5_it_states() {
 
 // The reference decoder writes raw samples only for bit depths of whole
 // bytes, so the files of 12 and 20 bits are left to the MD5 test above.
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/ and the flac program"]
 fn every_standard_file_of_a_whole_byte_bit_depth_decodes_to_the_reference_decoders_samples() {
@@ -96,6 +98,7 @@ fn every_standard_file_of_a_whole_byte_bit_depth_decodes_to_the_reference_decode
     assert_eq!(differing, [0u32; 0]);
 }
 
+// nornheim: SOFT-43
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn seek_into_every_standard_file_gives_the_audio_from_that_sample_on() {
@@ -121,6 +124,7 @@ fn seek_into_every_standard_file_gives_the_audio_from_that_sample_on() {
 
 // The uncommon files: valid FLAC that a decoder need not play.
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_whose_sample_rate_changes_plays_up_to_the_change_and_fails_naming_the_sample_rate() {
@@ -130,6 +134,7 @@ fn file_whose_sample_rate_changes_plays_up_to_the_change_and_fails_naming_the_sa
     );
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_whose_channel_count_grows_plays_up_to_the_change_and_fails_naming_the_channel_count() {
@@ -139,6 +144,7 @@ fn file_whose_channel_count_grows_plays_up_to_the_change_and_fails_naming_the_ch
     );
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_whose_channel_count_shrinks_plays_up_to_the_change_and_fails_naming_the_channel_count() {
@@ -148,6 +154,7 @@ fn file_whose_channel_count_shrinks_plays_up_to_the_change_and_fails_naming_the_
     );
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_whose_bit_depth_changes_plays_up_to_the_change_and_fails_naming_the_bit_depth() {
@@ -157,42 +164,49 @@ fn file_whose_bit_depth_changes_plays_up_to_the_change_and_fails_naming_the_bit_
     );
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_of_32_bits_decodes_to_audio_with_the_md5_it_states() {
     assert_eq!(outcome("uncommon", 5), "matches");
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_at_768_khz_decodes_to_audio_with_the_md5_it_states() {
     assert_eq!(outcome("uncommon", 6), "matches");
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_of_15_bits_decodes_to_audio_with_the_md5_it_states() {
     assert_eq!(outcome("uncommon", 7), "matches");
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_with_blocks_of_65535_samples_decodes_to_audio_with_the_md5_it_states() {
     assert_eq!(outcome("uncommon", 8), "matches");
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_with_rice_partition_order_15_decodes_to_audio_with_the_md5_it_states() {
     assert_eq!(outcome("uncommon", 9), "matches");
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_that_starts_at_a_frame_without_the_marker_is_refused_as_not_flac() {
     assert_eq!(outcome("uncommon", 10), "not a FLAC stream");
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_that_starts_with_other_data_is_refused_as_not_flac() {
@@ -201,18 +215,21 @@ fn file_that_starts_with_other_data_is_refused_as_not_flac() {
 
 // The faulty files: each breaks the format in one way.
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_with_a_wrong_maximum_block_size_decodes_to_audio_with_the_md5_it_states() {
     assert_eq!(outcome("faulty", 1), "matches");
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_with_a_wrong_maximum_frame_size_decodes_to_audio_with_the_md5_it_states() {
     assert_eq!(outcome("faulty", 2), "matches");
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_whose_frames_have_another_bit_depth_than_it_states_fails_naming_the_bit_depth() {
@@ -222,6 +239,7 @@ fn file_whose_frames_have_another_bit_depth_than_it_states_fails_naming_the_bit_
     );
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_whose_frames_have_another_channel_count_than_it_states_fails_naming_the_count() {
@@ -231,6 +249,7 @@ fn file_whose_frames_have_another_channel_count_than_it_states_fails_naming_the_
     );
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_that_states_fewer_samples_than_it_holds_decodes_to_the_stated_number() {
@@ -240,6 +259,7 @@ fn file_that_states_fewer_samples_than_it_holds_decodes_to_the_stated_number() {
     assert_eq!(decoded_bytes(&path).len() / bytes_per_sample, 39_842);
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_without_stream_information_is_refused_naming_its_first_block() {
@@ -249,6 +269,7 @@ fn file_without_stream_information_is_refused_naming_its_first_block() {
     );
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_with_blocks_before_its_stream_information_is_refused_naming_its_first_block() {
@@ -258,6 +279,7 @@ fn file_with_blocks_before_its_stream_information_is_refused_naming_its_first_bl
     );
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_with_blocks_of_65536_samples_is_refused_naming_the_block_size() {
@@ -267,6 +289,7 @@ fn file_with_blocks_of_65536_samples_is_refused_naming_the_block_size() {
     );
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_with_blocks_of_one_sample_is_refused_naming_the_block_size() {
@@ -276,6 +299,7 @@ fn file_with_blocks_of_one_sample_is_refused_naming_the_block_size() {
     );
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_whose_comment_block_states_too_many_comments_gives_the_one_it_holds() {
@@ -284,6 +308,7 @@ fn file_whose_comment_block_states_too_many_comments_gives_the_one_it_holds() {
     assert_eq!(reader.metadata().comments.len(), 1);
 }
 
+// nornheim: SOFT-42
 #[test]
 #[ignore = "needs test-files/, fetched by ci/fetch-test-files.sh"]
 fn file_with_a_wrong_block_length_is_refused_naming_the_block_it_runs_into() {
