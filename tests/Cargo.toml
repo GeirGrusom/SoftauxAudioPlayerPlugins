@@ -1,0 +1,19 @@
+[package]
+name = "softaux-plugin-tests"
+description = "Tests that load the built plugin packages through the player's Plugin Host"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[build-dependencies]
+softaux-pack.workspace = true
+
+[dev-dependencies]
+softaux-plugin-host.workspace = true
+wasmtime.workspace = true
+
+[lints]
+workspace = true

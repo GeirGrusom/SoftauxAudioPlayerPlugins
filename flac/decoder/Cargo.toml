@@ -1,0 +1,16 @@
+[package]
+name = "softaux-flac"
+description = "A FLAC decoder written from RFC 9639, for the Softaux FLAC decoder plugin"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dev-dependencies]
+# The audio checksum FLAC files carry, which the tests compare with.
+md-5 = "0.10"
+
+[lints]
+workspace = true

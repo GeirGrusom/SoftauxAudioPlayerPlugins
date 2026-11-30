@@ -87,6 +87,30 @@ Measured through the Plugin Host, with the packaged plugin, on an AMD Ryzen 9
 cargo test -p softaux-plugin-tests --test speed -- --ignored --nocapture
 ```
 
+## Releasing a plugin
+
+A release is made by pushing a tag that names the plugin and its version,
+`<name>-v<version>`:
+
+```sh
+git tag flac-decoder-v0.1.0
+git push origin flac-decoder-v0.1.0
+```
+
+The Release workflow then builds and packs the plugin, runs the tests, and
+creates a release holding `flac-decoder-0.1.0.softaux-plugin` and its
+SHA-256. It fails if the version in the tag is not the version in the
+plugin's `manifest.toml`. The player's build downloads the package of the
+release its repository names and checks it against the SHA-256 recorded
+there.
+
+The package can be built the same way anywhere, and the same commit gives the
+same bytes:
+
+```sh
+ci/pack-plugin.sh flac-decoder dist
+```
+
 ## Rules
 
 `CLAUDE.md` holds the rules for code and tests in this repository. They are

@@ -1,0 +1,19 @@
+[plugin]
+id = "org.softaux.decoder.flac"
+name = "FLAC decoder"
+version = "0.1.0"
+kind = "decoder"
+api = "0.1"
+author = "Softaux"
+description = "Plays FLAC files."
+
+[limits]
+memory_mib = 64
+
+[decoder]
+extensions = ["flac"]
+media_types = ["audio/flac", "audio/x-flac"]
+
+[[decoder.formats]]
+name = "FLAC"
+description = "Free Lossless Audio Codec"

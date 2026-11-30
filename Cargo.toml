@@ -3,10 +3,10 @@
 # downloads. See README.md.
 [workspace]
 resolver = "3"
-members = ["tools/pack"]
+members = ["flac/decoder", "flac/plugin", "tools/pack", "tests"]
 # What builds and tests natively. The plugin crates are built for
 # wasm32-unknown-unknown and are named explicitly when they are.
-default-members = ["tools/pack"]
+default-members = ["flac/decoder", "tools/pack", "tests"]
 
 [workspace.package]
 edition = "2024"
