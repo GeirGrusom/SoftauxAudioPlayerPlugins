@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  format:
+    name: Format
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup toolchain install
+      - run: cargo fmt --all --check
+
+  lint:
+    name: Lints
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      # What builds natively: the decoder library, the tools, and the tests,
+      # which build the plugins for WebAssembly themselves.
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      # The plugins, as they are built: for WebAssembly.
+      - run: >-
+          cargo clippy --release --target wasm32-unknown-unknown
+          --package softaux-flac-plugin --locked -- -D warnings
+
+  test:
+    name: Test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      # The reference decoder, which the decoder's output is compared with.
+      - run: sudo apt-get update && sudo apt-get install --yes flac
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      # The IETF FLAC decoder test files. The script names the commit they
+      # are taken at, so the cache follows the script.
+      - uses: actions/cache@v4
+        with:
+          path: test-files
+          key: test-files-${{ hashFiles('ci/fetch-test-files.sh') }}
+      - run: ci/fetch-test-files.sh
+      # Everything, with the tests that need the files above. The speed
+      # measurements are left out: a shared runner's timing says little.
+      - run: cargo test --locked --package softaux-flac --package softaux-pack -- --include-ignored
+      - run: cargo test --locked --package softaux-plugin-tests
+
+  plugins:
+    name: Build the plugins
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: >-
+          cargo build --release --target wasm32-unknown-unknown
+          --package softaux-flac-plugin --locked
+
+  licences:
+    name: Dependency licences
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check licenses sources
+          arguments: --locked

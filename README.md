@@ -1,0 +1,93 @@
+# Softaux Audio Player plugins
+
+The plugins that ship with the [Softaux Audio Player](https://github.com/GeirGrusom/SoftauxAudioPlayer).
+They are built here, apart from the player, and released as plugin packages.
+The player's build downloads a released package and bundles it; it does not
+build plugins.
+
+| Plugin | State |
+| --- | --- |
+| FLAC decoder | Decodes, seeks to an exact sample, reads tags and cover art, and plays through damage. Not released yet |
+
+Everything is licensed under GPL-3.0-only, like the player. See `LICENSE`.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `wit/` | A copy of the player's plugin interface. See below |
+| `flac/decoder/` | `softaux-flac`: the FLAC decoder as a plain Rust library, written from RFC 9639, with no dependencies. Builds and is tested natively |
+| `flac/plugin/` | The FLAC plugin: the decoder contract over the library, and its `manifest.toml` |
+| `tools/pack/` | `softaux-pack`: makes a built plugin module into a component and writes its package |
+| `tests/` | Tests that load the built plugin packages through the player's Plugin Host |
+| `ci/` | Scripts for the interface copy and the test files |
+
+## The interface copy
+
+`wit/` is a copy of the `wit/` directory of the player's repository, and
+`wit/PLAYER_COMMIT` names the player commit it was taken from. That commit is
+the pin: the plugins are built for the interface as it was there, and tested
+against the Plugin Host of the same commit. Never edit the copy by hand.
+Replace it from a checkout of the player:
+
+```sh
+ci/update-wit.sh ../softplayer
+```
+
+The tests in `tests/` take the Plugin Host from the player's repository at
+that same commit. After replacing the copy, set `rev` of
+`softaux-plugin-host` in `Cargo.toml` to the new `wit/PLAYER_COMMIT`.
+
+## Building and testing
+
+The toolchain is pinned in `rust-toolchain.toml`.
+
+```sh
+cargo test                       # the decoder library, and the plugins through the Plugin Host
+cargo clippy --all-targets -- -D warnings
+cargo build --release --target wasm32-unknown-unknown -p softaux-flac-plugin
+```
+
+To make a package from the built module:
+
+```sh
+cargo run -p softaux-pack -- \
+    target/wasm32-unknown-unknown/release/softaux_flac_plugin.wasm \
+    flac/plugin/manifest.toml \
+    flac-decoder-0.1.0.softaux-plugin
+```
+
+### The FLAC test files
+
+The decoder is also tested against the
+[IETF FLAC decoder test files](https://github.com/ietf-wg-cellar/flac-test-files),
+which are published under CC0 1.0. They are about 260 MiB, so they are fetched
+and not committed:
+
+```sh
+ci/fetch-test-files.sh           # into test-files/, at a pinned commit
+cargo test -- --include-ignored
+```
+
+The tests that need them are ignored unless asked for, and one of them also
+needs the reference decoder, the `flac` program, to compare with. CI fetches
+the files, installs `flac` and runs them all, except the speed measurements.
+
+### Decoding speed
+
+Measured through the Plugin Host, with the packaged plugin, on an AMD Ryzen 9
+3900X (figures from 2026-11-30; they include starting the plugin):
+
+| File | Speed |
+| --- | --- |
+| 16 bits, 44.1 kHz, stereo | about 450 times real time |
+| 24 bits, 96 kHz, stereo | about 180 times real time |
+
+```sh
+cargo test -p softaux-plugin-tests --test speed -- --ignored --nocapture
+```
+
+## Rules
+
+`CLAUDE.md` holds the rules for code and tests in this repository. They are
+the player's.
