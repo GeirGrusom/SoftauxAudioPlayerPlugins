@@ -14,6 +14,15 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  # What the tests need of the system. They load the plugins through the
+  # player's Plugin Host and Visualization Host, and building those builds
+  # the player's audio output for Linux with them: ALSA, PipeWire, and
+  # libclang for the PipeWire bindings. The visualizer tests draw, on Mesa's
+  # software Vulkan driver, since the runners have no GPU. flac is the
+  # reference decoder the FLAC decoder's output is compared with.
+  LINUX_PACKAGES: >-
+    pkg-config libasound2-dev libpipewire-0.3-dev libclang-dev clang
+    libdbus-1-dev mesa-vulkan-drivers flac
 
 jobs:
   format:
@@ -29,6 +38,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+      - run: sudo apt-get update && sudo apt-get install --yes $LINUX_PACKAGES
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       # What builds natively: the decoder library, the tools, and the tests,
@@ -37,15 +47,15 @@ jobs:
       # The plugins, as they are built: for WebAssembly.
       - run: >-
           cargo clippy --release --target wasm32-unknown-unknown
-          --package softaux-flac-plugin --locked -- -D warnings
+          --package softaux-flac-plugin --package softaux-spectrum-plugin
+          --locked -- -D warnings
 
   test:
     name: Test
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      # The reference decoder, which the decoder's output is compared with.
-      - run: sudo apt-get update && sudo apt-get install --yes flac
+      - run: sudo apt-get update && sudo apt-get install --yes $LINUX_PACKAGES
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       # The IETF FLAC decoder test files. The script names the commit they
@@ -63,6 +73,7 @@ jobs:
       - run: >-
           python3 ci/test-trx.py TestResults/decoder.trx
           --locked --no-fail-fast --package softaux-flac --package softaux-pack
+          --package softaux-spectrum-levels
           -- --include-ignored
       - if: ${{ !cancelled() }}
         run: >-
@@ -87,7 +98,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: >-
           cargo build --release --target wasm32-unknown-unknown
-          --package softaux-flac-plugin --locked
+          --package softaux-flac-plugin --package softaux-spectrum-plugin --locked
 
   licences:
     name: Dependency licences

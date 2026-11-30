@@ -3,7 +3,14 @@
 # downloads. See README.md.
 [workspace]
 resolver = "3"
-members = ["flac/decoder", "flac/plugin", "spectrum/levels", "tools/pack", "tests"]
+members = [
+    "flac/decoder",
+    "flac/plugin",
+    "spectrum/levels",
+    "spectrum/plugin",
+    "tools/pack",
+    "tests",
+]
 # What builds and tests natively. The plugin crates are built for
 # wasm32-unknown-unknown and are named explicitly when they are.
 default-members = ["flac/decoder", "spectrum/levels", "tools/pack", "tests"]
@@ -23,7 +30,12 @@ softaux-spectrum-levels = { path = "spectrum/levels" }
 # commit the interface copy was taken from: keep `rev` the same as
 # wit/PLAYER_COMMIT. Wasmtime is the version that commit pins.
 softaux-plugin-host = { git = "https://github.com/GeirGrusom/SoftauxAudioPlayer", rev = "ac78e1686b555f3d658f65bf7329c432e77fe81b" }
+softaux-visualization-host = { git = "https://github.com/GeirGrusom/SoftauxAudioPlayer", rev = "ac78e1686b555f3d658f65bf7329c432e77fe81b" }
 wasmtime = { version = "=51.0.0", default-features = false }
+# For the tests that draw: a GPU device to hand the Visualization Host, of
+# the version the player pins.
+wgpu = "=30.0.2"
+pollster = "0.4"
 # The same versions as the player at the commit in wit/PLAYER_COMMIT, so a
 # plugin is made into a component the way the player's own fixtures are.
 wit-bindgen = "=0.63.0"

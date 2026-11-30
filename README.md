@@ -7,7 +7,8 @@ build plugins.
 
 | Plugin | State |
 | --- | --- |
-| FLAC decoder | Decodes, seeks to an exact sample, reads tags and cover art, and plays through damage. Not released yet |
+| FLAC decoder | Decodes, seeks to an exact sample, reads tags and cover art, and plays through damage. Released as `flac-decoder-v0.1.0` |
+| Spectrum analyser | A visualizer: how loud the music is at each pitch, as bars, a line, a heat map or a turning grid of points, by its one setting. Not released yet |
 
 Everything is licensed under GPL-3.0-only, like the player. See `LICENSE`.
 
@@ -19,7 +20,9 @@ Everything is licensed under GPL-3.0-only, like the player. See `LICENSE`.
 | `flac/decoder/` | `softaux-flac`: the FLAC decoder as a plain Rust library, written from RFC 9639, with no dependencies. Builds and is tested natively |
 | `flac/plugin/` | The FLAC plugin: the decoder contract over the library, and its `manifest.toml` |
 | `tools/pack/` | `softaux-pack`: makes a built plugin module into a component and writes its package |
-| `tests/` | Tests that load the built plugin packages through the player's Plugin Host |
+| `spectrum/levels/` | `softaux-spectrum-levels`: from a magnitude spectrum to levels by pitch that rise at once and fall steadily. A plain Rust library with no dependencies |
+| `spectrum/plugin/` | The spectrum analyser plugin: the visualizer contract over the library, its one shader, and its `manifest.toml` |
+| `tests/` | Tests that load the built plugin packages through the player's Plugin Host and Visualization Host |
 | `ci/` | Scripts for the interface copy and the test files |
 
 ## The interface copy
@@ -34,9 +37,14 @@ Replace it from a checkout of the player:
 ci/update-wit.sh ../softplayer
 ```
 
-The tests in `tests/` take the Plugin Host from the player's repository at
-that same commit. After replacing the copy, set `rev` of
-`softaux-plugin-host` in `Cargo.toml` to the new `wit/PLAYER_COMMIT`.
+The tests in `tests/` take the Plugin Host and the Visualization Host from
+the player's repository at that same commit. After replacing the copy, set
+`rev` of both in `Cargo.toml` to the new `wit/PLAYER_COMMIT`.
+
+Building those hosts builds the player's audio output with them, which on
+Linux needs the development files of ALSA and PipeWire, and libclang. The
+visualizer tests draw, so they need a GPU or a software Vulkan driver such
+as Mesa's lavapipe. `.github/workflows/ci.yml` lists the packages.
 
 ## Building and testing
 

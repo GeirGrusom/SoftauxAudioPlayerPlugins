@@ -10,18 +10,26 @@ const WASM_TARGET: &str = "wasm32-unknown-unknown";
 
 /// Package, directory under the repository, module Cargo builds, and the
 /// name of the package file.
-const PLUGINS: [(&str, &str, &str, &str); 1] = [(
-    "softaux-flac-plugin",
-    "flac",
-    "softaux_flac_plugin",
-    "flac-decoder",
-)];
+const PLUGINS: [(&str, &str, &str, &str); 2] = [
+    (
+        "softaux-flac-plugin",
+        "flac",
+        "softaux_flac_plugin",
+        "flac-decoder",
+    ),
+    (
+        "softaux-spectrum-plugin",
+        "spectrum",
+        "softaux_spectrum_plugin",
+        "spectrum-analyser",
+    ),
+];
 
 fn main() {
     let manifest_dir = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("set by Cargo"));
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("set by Cargo"));
     let repository = manifest_dir.join("..");
-    for input in ["Cargo.toml", "Cargo.lock", "wit", "flac"] {
+    for input in ["Cargo.toml", "Cargo.lock", "wit", "flac", "spectrum"] {
         println!(
             "cargo::rerun-if-changed={}",
             repository.join(input).display()

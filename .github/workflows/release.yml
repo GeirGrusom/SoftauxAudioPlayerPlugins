@@ -21,7 +21,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - run: sudo apt-get update && sudo apt-get install --yes flac
+      # What the tests need of the system; see ci.yml.
+      - run: >-
+          sudo apt-get update && sudo apt-get install --yes
+          pkg-config libasound2-dev libpipewire-0.3-dev libclang-dev clang
+          libdbus-1-dev mesa-vulkan-drivers flac
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       # Built first, so that a tag that does not match its plugin's manifest
@@ -34,7 +38,9 @@ jobs:
           path: test-files
           key: test-files-${{ hashFiles('ci/fetch-test-files.sh') }}
       - run: ci/fetch-test-files.sh
-      - run: cargo test --locked --package softaux-flac --package softaux-pack -- --include-ignored
+      - run: >-
+          cargo test --locked --package softaux-flac --package softaux-pack
+          --package softaux-spectrum-levels -- --include-ignored
       - run: cargo test --locked --package softaux-plugin-tests
       - name: Create the release
         env:
