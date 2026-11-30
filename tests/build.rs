@@ -67,7 +67,9 @@ fn main() {
         let manifest_path = repository.join(directory).join("plugin/manifest.toml");
         let manifest = fs::read(&manifest_path)
             .unwrap_or_else(|error| panic!("reading {}: {error}", manifest_path.display()));
-        let packed = softaux_pack::package(&module, &manifest)
+        let presets = softaux_pack::presets_beside(&manifest_path)
+            .unwrap_or_else(|error| panic!("the presets of {package}: {error}"));
+        let packed = softaux_pack::package(&module, &manifest, &presets)
             .unwrap_or_else(|error| panic!("packing {package}: {error}"));
         fs::write(out_dir.join(format!("{file_name}.softaux-plugin")), packed)
             .expect("writing the package");
