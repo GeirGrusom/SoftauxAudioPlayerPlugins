@@ -116,6 +116,7 @@ fn decode(stream: Vec<u8>) -> Decoded {
 
 // A frame that is lost.
 
+// nornheim: SOFT-44
 #[test]
 fn frame_whose_checksum_fails_is_given_as_silence_with_the_audio_around_it_in_place() {
     let audio = Audio::new();
@@ -125,6 +126,7 @@ fn frame_whose_checksum_fails_is_given_as_silence_with_the_audio_around_it_in_pl
     assert!(decoded.samples == audio.with_silence_for(&[7]));
 }
 
+// nornheim: SOFT-44
 #[test]
 fn several_frames_lost_in_a_row_are_given_as_silence_of_their_length_together() {
     let audio = Audio::new();
@@ -134,6 +136,7 @@ fn several_frames_lost_in_a_row_are_given_as_silence_of_their_length_together() 
     assert!(decoded.samples == audio.with_silence_for(&[7, 8, 9]));
 }
 
+// nornheim: SOFT-44
 #[test]
 fn frames_lost_in_two_places_are_each_given_as_silence() {
     let audio = Audio::new();
@@ -143,6 +146,7 @@ fn frames_lost_in_two_places_are_each_given_as_silence() {
     assert!(decoded.samples == audio.with_silence_for(&[3, 30]));
 }
 
+// nornheim: SOFT-44
 #[test]
 fn first_frame_lost_is_given_as_silence_before_the_audio_of_the_second() {
     let audio = Audio::new();
@@ -152,6 +156,7 @@ fn first_frame_lost_is_given_as_silence_before_the_audio_of_the_second() {
     assert!(decoded.samples == audio.with_silence_for(&[0]));
 }
 
+// nornheim: SOFT-44
 #[test]
 fn frame_lost_in_a_stream_that_numbers_samples_is_given_as_silence_of_its_length() {
     let audio = Audio::with(true);
@@ -161,6 +166,7 @@ fn frame_lost_in_a_stream_that_numbers_samples_is_given_as_silence_of_its_length
     assert!(decoded.samples == audio.with_silence_for(&[7]));
 }
 
+// nornheim: SOFT-44
 #[test]
 fn frame_whose_header_disagrees_with_the_stream_on_bit_depth_is_given_as_silence() {
     let mut audio = Audio::new();
@@ -174,6 +180,7 @@ fn frame_whose_header_disagrees_with_the_stream_on_bit_depth_is_given_as_silence
     assert!(decoded.samples == audio.with_silence_for(&[7]));
 }
 
+// nornheim: SOFT-44
 #[test]
 fn frame_whose_header_disagrees_with_the_stream_on_sample_rate_is_given_as_silence() {
     let mut audio = Audio::new();
@@ -184,6 +191,7 @@ fn frame_whose_header_disagrees_with_the_stream_on_sample_rate_is_given_as_silen
     assert!(decoded.samples == audio.with_silence_for(&[7]));
 }
 
+// nornheim: SOFT-44
 #[test]
 fn frames_taken_out_of_the_file_are_given_as_silence_of_their_length() {
     let audio = Audio::new();
@@ -195,6 +203,7 @@ fn frames_taken_out_of_the_file_are_given_as_silence_of_their_length() {
     assert!(decoded.samples == audio.with_silence_for(&[7, 8, 9]));
 }
 
+// nornheim: SOFT-44
 #[test]
 fn bytes_that_are_no_frame_between_two_frames_leave_the_audio_whole() {
     let audio = Audio::new();
@@ -207,6 +216,7 @@ fn bytes_that_are_no_frame_between_two_frames_leave_the_audio_whole() {
     assert!(decoded.samples == audio.samples);
 }
 
+// nornheim: SOFT-44
 #[test]
 fn frame_repeated_in_the_file_is_played_once() {
     let mut audio = Audio::new();
@@ -218,6 +228,7 @@ fn frame_repeated_in_the_file_is_played_once() {
     assert!(decoded.samples == audio.samples);
 }
 
+// nornheim: SOFT-44
 #[test]
 fn lost_frame_is_reported_with_its_place_its_length_and_what_was_wrong() {
     let audio = Audio::new();
@@ -234,6 +245,7 @@ fn lost_frame_is_reported_with_its_place_its_length_and_what_was_wrong() {
     );
 }
 
+// nornheim: SOFT-44
 #[test]
 fn frames_missing_from_the_file_are_reported_as_missing() {
     let audio = Audio::new();
@@ -252,6 +264,7 @@ fn frames_missing_from_the_file_are_reported_as_missing() {
     );
 }
 
+// nornheim: SOFT-44
 #[test]
 fn stream_decoded_whole_reports_no_damage() {
     let decoded = decode(Audio::new().stream());
@@ -261,6 +274,7 @@ fn stream_decoded_whole_reports_no_damage() {
 
 // Seeking where frames are lost.
 
+// nornheim: SOFT-44
 #[test]
 fn seek_into_a_lost_frame_gives_silence_to_its_end_and_the_audio_after_it() {
     let audio = Audio::new();
@@ -285,6 +299,7 @@ fn cut_inside_frame_30(audio: &Audio) -> Vec<u8> {
     stream
 }
 
+// nornheim: SOFT-44
 #[test]
 fn stream_cut_inside_a_frame_gives_the_audio_of_every_whole_frame_before_the_cut() {
     let audio = Audio::new();
@@ -294,6 +309,7 @@ fn stream_cut_inside_a_frame_gives_the_audio_of_every_whole_frame_before_the_cut
     assert!(decoded.samples == audio.samples[..30 * BLOCK]);
 }
 
+// nornheim: SOFT-44
 #[test]
 fn stream_cut_inside_a_frame_fails_after_its_last_whole_frame_naming_the_sample() {
     let audio = Audio::new();
@@ -306,6 +322,7 @@ fn stream_cut_inside_a_frame_fails_after_its_last_whole_frame_naming_the_sample(
     );
 }
 
+// nornheim: SOFT-44
 #[test]
 fn decoding_on_after_the_failure_gives_the_end_of_the_audio() {
     let audio = Audio::new();
@@ -315,6 +332,7 @@ fn decoding_on_after_the_failure_gives_the_end_of_the_audio() {
     assert_eq!(decoded.after_error, None);
 }
 
+// nornheim: SOFT-44
 #[test]
 fn stream_cut_between_two_frames_fails_naming_how_far_it_got_of_its_stated_length() {
     let audio = Audio::new();
@@ -329,6 +347,7 @@ fn stream_cut_between_two_frames_fails_naming_how_far_it_got_of_its_stated_lengt
     );
 }
 
+// nornheim: SOFT-44
 #[test]
 fn stream_with_no_frame_after_its_metadata_fails_at_the_first_decode() {
     let audio = Audio::new();
@@ -347,6 +366,7 @@ fn stream_with_no_frame_after_its_metadata_fails_at_the_first_decode() {
     );
 }
 
+// nornheim: SOFT-44
 #[test]
 fn last_frames_lost_are_not_made_up_from_the_stated_length() {
     let audio = Audio::new();
@@ -375,6 +395,7 @@ fn corrupted(audio: &Audio, seed: u64) -> Vec<u8> {
 
 const SEEDS: std::ops::Range<u64> = 0..200;
 
+// nornheim: SOFT-44
 #[test]
 fn streams_changed_at_random_never_hold_more_in_memory_than_the_stream_information_allows() {
     let audio = Audio::new();
@@ -390,6 +411,7 @@ fn streams_changed_at_random_never_hold_more_in_memory_than_the_stream_informati
     assert_eq!(over, []);
 }
 
+// nornheim: SOFT-44
 #[test]
 fn streams_changed_at_random_are_read_through_once_at_most() {
     let audio = Audio::new();
@@ -406,6 +428,7 @@ fn streams_changed_at_random_are_read_through_once_at_most() {
     assert_eq!(over, []);
 }
 
+// nornheim: SOFT-44
 #[test]
 fn streams_changed_at_random_give_no_more_samples_than_the_stream_states() {
     let audio = Audio::new();
@@ -419,6 +442,7 @@ fn streams_changed_at_random_give_no_more_samples_than_the_stream_states() {
     assert_eq!(over, []);
 }
 
+// nornheim: SOFT-44
 #[test]
 fn streams_changed_at_random_keep_every_sample_they_give_at_its_own_position() {
     // Whatever is given is the stream's audio or silence, sample for sample.

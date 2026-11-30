@@ -62,6 +62,7 @@ mod tests {
         module
     }
 
+    // nornheim: SOFT-45
     #[test]
     fn module_that_imports_from_wasi_is_refused_naming_the_import() {
         let error = component(&module_importing_wasi()).unwrap_err();
@@ -72,6 +73,7 @@ mod tests {
         );
     }
 
+    // nornheim: SOFT-45
     #[test]
     fn bytes_that_are_not_a_module_are_refused() {
         let error = package(b"not a module", b"").unwrap_err();

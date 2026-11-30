@@ -41,3 +41,7 @@ Thumbs.db
 
 # Test files fetched by ci/fetch-test-files.sh
 /test-files/
+
+# Test results written by ci/test-trx.py, and the uploader CI downloads
+/TestResults/
+/nornheim-upload

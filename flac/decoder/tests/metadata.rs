@@ -69,6 +69,7 @@ impl Seek for Watched {
 
 // The marker.
 
+// nornheim: SOFT-40
 #[test]
 fn stream_starting_with_the_marker_is_flac() {
     let mut source = Cursor::new(stream_with(&[]));
@@ -76,6 +77,7 @@ fn stream_starting_with_the_marker_is_flac() {
     assert!(is_flac(&mut source).unwrap());
 }
 
+// nornheim: SOFT-40
 #[test]
 fn stream_with_the_marker_after_an_id3_tag_is_flac() {
     let mut bytes = id3_tag(300);
@@ -84,6 +86,7 @@ fn stream_with_the_marker_after_an_id3_tag_is_flac() {
     assert!(is_flac(&mut Cursor::new(bytes)).unwrap());
 }
 
+// nornheim: SOFT-40
 #[test]
 fn file_of_another_format_is_reported_as_not_flac() {
     let mut source = Cursor::new(b"RIFF\x24\x00\x00\x00WAVEfmt ".to_vec());
@@ -91,11 +94,13 @@ fn file_of_another_format_is_reported_as_not_flac() {
     assert!(!is_flac(&mut source).unwrap());
 }
 
+// nornheim: SOFT-40
 #[test]
 fn file_shorter_than_the_marker_is_reported_as_not_flac() {
     assert!(!is_flac(&mut Cursor::new(b"fL".to_vec())).unwrap());
 }
 
+// nornheim: SOFT-40
 #[test]
 fn checking_for_the_marker_reads_four_bytes() {
     let mut source = Watched {
@@ -108,6 +113,7 @@ fn checking_for_the_marker_reads_four_bytes() {
     assert_eq!(source.read_to, 4);
 }
 
+// nornheim: SOFT-40
 #[test]
 fn checking_for_the_marker_after_an_id3_tag_reads_the_tag_header_and_the_marker() {
     let mut bytes = id3_tag(300);
@@ -122,6 +128,7 @@ fn checking_for_the_marker_after_an_id3_tag_reads_the_tag_header_and_the_marker(
     assert_eq!(source.read_to, 10 + 300 + 4);
 }
 
+// nornheim: SOFT-40
 #[test]
 fn metadata_of_a_file_without_the_marker_is_refused_as_not_flac() {
     assert_eq!(
@@ -130,6 +137,7 @@ fn metadata_of_a_file_without_the_marker_is_refused_as_not_flac() {
     );
 }
 
+// nornheim: SOFT-40
 #[test]
 fn metadata_after_an_id3_tag_is_read_from_behind_the_tag() {
     let mut bytes = id3_tag(300);
@@ -141,6 +149,7 @@ fn metadata_after_an_id3_tag_is_read_from_behind_the_tag() {
 
 // The stream information.
 
+// nornheim: SOFT-40
 #[test]
 fn stream_information_gives_the_fields_as_stored() {
     let fields = StreamInfoFields {
@@ -173,6 +182,7 @@ fn stream_information_gives_the_fields_as_stored() {
     );
 }
 
+// nornheim: SOFT-40
 #[test]
 fn stream_information_with_a_length_of_zero_gives_no_length() {
     let info = metadata_of(stream_with(&[])).stream_info;
@@ -180,6 +190,7 @@ fn stream_information_with_a_length_of_zero_gives_no_length() {
     assert_eq!(info.total_samples, None);
 }
 
+// nornheim: SOFT-40
 #[test]
 fn stream_whose_first_block_is_not_stream_information_is_refused_naming_the_block() {
     let mut bytes = b"fLaC".to_vec();
@@ -197,6 +208,7 @@ fn stream_whose_first_block_is_not_stream_information_is_refused_naming_the_bloc
     );
 }
 
+// nornheim: SOFT-40
 #[test]
 fn stream_information_with_a_sample_rate_of_zero_is_refused_naming_the_field() {
     let mut fields = StreamInfoFields::new(1, 16);
@@ -208,6 +220,7 @@ fn stream_information_with_a_sample_rate_of_zero_is_refused_naming_the_field() {
     );
 }
 
+// nornheim: SOFT-40
 #[test]
 fn stream_information_with_a_block_size_below_16_is_refused_naming_the_field() {
     let mut fields = StreamInfoFields::new(1, 16);
@@ -219,6 +232,7 @@ fn stream_information_with_a_block_size_below_16_is_refused_naming_the_field() {
     );
 }
 
+// nornheim: SOFT-40
 #[test]
 fn stream_information_with_a_maximum_below_its_minimum_is_refused_naming_the_field() {
     let mut fields = StreamInfoFields::new(1, 16);
@@ -231,6 +245,7 @@ fn stream_information_with_a_maximum_below_its_minimum_is_refused_naming_the_fie
     );
 }
 
+// nornheim: SOFT-40
 #[test]
 fn stream_information_with_a_bit_depth_below_4_is_refused_naming_the_field() {
     let fields = StreamInfoFields::new(1, 3);
@@ -241,6 +256,7 @@ fn stream_information_with_a_bit_depth_below_4_is_refused_naming_the_field() {
     );
 }
 
+// nornheim: SOFT-40
 #[test]
 fn stream_information_of_the_wrong_length_is_refused_naming_both_lengths() {
     let mut bytes = b"fLaC".to_vec();
@@ -251,6 +267,7 @@ fn stream_information_of_the_wrong_length_is_refused_naming_both_lengths() {
 
 // The seek table.
 
+// nornheim: SOFT-40
 #[test]
 fn seek_table_gives_its_points_in_order_without_placeholders() {
     let table = seek_table_block(&[
@@ -293,6 +310,7 @@ fn tag(key: &str, value: &str) -> Tag {
     }
 }
 
+// nornheim: SOFT-40
 #[test]
 fn comments_are_given_as_field_and_value_in_file_order() {
     let block = comments_block(&[b"TITLE=Blue", b"ARTIST=Someone", b"Custom Field=x=y"]);
@@ -309,6 +327,7 @@ fn comments_are_given_as_field_and_value_in_file_order() {
     );
 }
 
+// nornheim: SOFT-40
 #[test]
 fn field_that_occurs_twice_gives_a_tag_for_each_occurrence() {
     let block = comments_block(&[b"ARTIST=One", b"ARTIST=Two"]);
@@ -321,6 +340,7 @@ fn field_that_occurs_twice_gives_a_tag_for_each_occurrence() {
     );
 }
 
+// nornheim: SOFT-40
 #[test]
 fn comment_without_an_equals_sign_is_left_out() {
     let block = comments_block(&[b"TITLE=Blue", b"no separator", b"ALBUM=Sky"]);
@@ -330,6 +350,7 @@ fn comment_without_an_equals_sign_is_left_out() {
     assert_eq!(metadata.tags(), [tag("title", "Blue"), tag("album", "Sky")]);
 }
 
+// nornheim: SOFT-40
 #[test]
 fn comment_that_is_not_utf8_is_left_out() {
     let block = comments_block(&[b"TITLE=Blue", b"ARTIST=\xff\xfe", b"ALBUM=Sky"]);
@@ -339,6 +360,7 @@ fn comment_that_is_not_utf8_is_left_out() {
     assert_eq!(metadata.tags(), [tag("title", "Blue"), tag("album", "Sky")]);
 }
 
+// nornheim: SOFT-40
 #[test]
 fn comment_block_that_states_more_comments_than_it_holds_gives_those_it_holds() {
     let mut block = comments_block(&[b"TITLE=Blue"]);
@@ -350,6 +372,7 @@ fn comment_block_that_states_more_comments_than_it_holds_gives_those_it_holds() 
     assert_eq!(metadata.tags(), [tag("title", "Blue")]);
 }
 
+// nornheim: SOFT-40
 #[test]
 fn field_names_map_to_the_standard_keys_whatever_their_case() {
     let fields = [
@@ -394,6 +417,7 @@ fn field_names_map_to_the_standard_keys_whatever_their_case() {
     );
 }
 
+// nornheim: SOFT-40
 #[test]
 fn field_name_without_a_standard_key_is_passed_through_in_lowercase() {
     assert_eq!(standard_key("MusicBrainz_TrackId"), "musicbrainz_trackid");
@@ -401,6 +425,7 @@ fn field_name_without_a_standard_key_is_passed_through_in_lowercase() {
 
 // Pictures.
 
+// nornheim: SOFT-40
 #[test]
 fn picture_block_gives_its_type_media_type_description_and_image_bytes() {
     let block = picture_block(3, "image/png", "the cover", b"\x89PNG image bytes");
@@ -418,6 +443,7 @@ fn picture_block_gives_its_type_media_type_description_and_image_bytes() {
     );
 }
 
+// nornheim: SOFT-40
 #[test]
 fn several_picture_blocks_give_their_pictures_in_file_order() {
     let blocks = [
@@ -434,6 +460,7 @@ fn several_picture_blocks_give_their_pictures_in_file_order() {
     assert_eq!(types, [4, 3]);
 }
 
+// nornheim: SOFT-40
 #[test]
 fn picture_block_that_holds_a_link_is_left_out() {
     let blocks = [
@@ -453,6 +480,7 @@ fn picture_block_that_holds_a_link_is_left_out() {
     assert_eq!(types, [4]);
 }
 
+// nornheim: SOFT-40
 #[test]
 fn picture_block_that_states_more_image_bytes_than_it_holds_is_left_out() {
     let mut cut = picture_block(3, "image/png", "", b"0123456789");
@@ -473,6 +501,7 @@ fn picture_block_that_states_more_image_bytes_than_it_holds_is_left_out() {
 
 // Blocks that are skipped, and where the audio starts.
 
+// nornheim: SOFT-40
 #[test]
 fn first_frame_follows_the_last_block_when_other_blocks_are_skipped() {
     let blocks = [
@@ -489,6 +518,7 @@ fn first_frame_follows_the_last_block_when_other_blocks_are_skipped() {
     );
 }
 
+// nornheim: SOFT-40
 #[test]
 fn metadata_gives_the_size_of_the_source() {
     let bytes = stream_with(&[]);
@@ -497,6 +527,7 @@ fn metadata_gives_the_size_of_the_source() {
     assert_eq!(metadata_of(bytes).size, size);
 }
 
+// nornheim: SOFT-40
 #[test]
 fn block_that_declares_more_bytes_than_the_file_has_left_is_refused_naming_the_block() {
     let mut bytes = b"fLaC".to_vec();
@@ -514,6 +545,7 @@ fn block_that_declares_more_bytes_than_the_file_has_left_is_refused_naming_the_b
     );
 }
 
+// nornheim: SOFT-40
 #[test]
 fn file_that_ends_inside_a_block_header_is_refused_as_cut_short() {
     let mut bytes = b"fLaC".to_vec();
@@ -528,6 +560,7 @@ fn file_that_ends_inside_a_block_header_is_refused_as_cut_short() {
     assert_eq!(error_of(bytes), "the file ends inside the metadata");
 }
 
+// nornheim: SOFT-40
 #[test]
 fn reading_the_metadata_reads_up_to_the_first_frame_and_no_further() {
     let blocks = [
@@ -547,6 +580,7 @@ fn reading_the_metadata_reads_up_to_the_first_frame_and_no_further() {
     assert_eq!(source.read_to, metadata.first_frame - 500);
 }
 
+// nornheim: SOFT-40
 #[test]
 fn reading_the_metadata_leaves_the_source_at_the_first_frame() {
     let mut source = Cursor::new(stream_with(&[(PADDING, vec![0; 64])]));

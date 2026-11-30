@@ -87,6 +87,19 @@ Measured through the Plugin Host, with the packaged plugin, on an AMD Ryzen 9
 cargo test -p softaux-plugin-tests --test speed -- --ignored --nocapture
 ```
 
+### Test results in Nornheim
+
+CI runs the tests through `ci/test-trx.py`, which writes their results as
+TRX files, and uploads those to Nornheim, where the plugins' stories are
+kept. A comment above a test says which story or acceptance criterion it
+verifies:
+
+```rust
+// nornheim: SOFT-43
+#[test]
+fn seek_returns_the_sample_asked_for() { ... }
+```
+
 ## Releasing a plugin
 
 A release is made by pushing a tag that names the plugin and its version,

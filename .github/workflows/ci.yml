@@ -57,8 +57,26 @@ jobs:
       - run: ci/fetch-test-files.sh
       # Everything, with the tests that need the files above. The speed
       # measurements are left out: a shared runner's timing says little.
-      - run: cargo test --locked --package softaux-flac --package softaux-pack -- --include-ignored
-      - run: cargo test --locked --package softaux-plugin-tests
+      # The tests run through a script that also writes their results as TRX
+      # files, which is what Nornheim reads. Every test binary is run even
+      # when an earlier one fails, so the results are complete.
+      - run: >-
+          python3 ci/test-trx.py TestResults/decoder.trx
+          --locked --no-fail-fast --package softaux-flac --package softaux-pack
+          -- --include-ignored
+      - if: ${{ !cancelled() }}
+        run: >-
+          python3 ci/test-trx.py TestResults/plugins.trx
+          --locked --no-fail-fast --package softaux-plugin-tests
+      # Also when the tests failed: those are the results most worth having.
+      - name: Upload test results to Nornheim
+        if: ${{ !cancelled() }}
+        env:
+          NORNHEIM_URL: https://nornheim.dev
+          NORNHEIM_CI_TOKEN: ${{ secrets.NORNHEIM_CI_TOKEN }}
+        run: |
+          curl --fail-with-body -sS -H "Authorization: Bearer $NORNHEIM_CI_TOKEN" -o nornheim-upload "$NORNHEIM_URL/ci/uploader/linux-x64"
+          chmod +x nornheim-upload && ./nornheim-upload
 
   plugins:
     name: Build the plugins

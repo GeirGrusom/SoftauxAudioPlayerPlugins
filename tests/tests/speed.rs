@@ -98,6 +98,7 @@ fn times_real_time(number: u32) -> f64 {
     speed
 }
 
+// nornheim: SOFT-46
 #[test]
 #[ignore = "a measurement, which depends on the machine"]
 fn cd_quality_stereo_decodes_at_a_hundred_times_real_time_or_better() {
@@ -106,6 +107,7 @@ fn cd_quality_stereo_decodes_at_a_hundred_times_real_time_or_better() {
     assert!(speed >= 100.0, "{speed:.0} times real time");
 }
 
+// nornheim: SOFT-46
 #[test]
 #[ignore = "a measurement, which depends on the machine"]
 fn high_resolution_stereo_decodes_at_fifty_times_real_time_or_better() {

@@ -61,6 +61,7 @@ fn stereo(stereo: Stereo, left: Vec<i64>, right: Vec<i64>, bits: u32) -> Frame {
 
 // Headers.
 
+// nornheim: SOFT-41
 #[test]
 fn frame_header_of_fixed_block_size_stream_gives_the_frame_number() {
     let frame = Frame {
@@ -76,6 +77,7 @@ fn frame_header_of_fixed_block_size_stream_gives_the_frame_number() {
     );
 }
 
+// nornheim: SOFT-41
 #[test]
 fn frame_header_of_variable_block_size_stream_gives_the_first_sample() {
     let frame = Frame {
@@ -92,6 +94,7 @@ fn frame_header_of_variable_block_size_stream_gives_the_first_sample() {
     );
 }
 
+// nornheim: SOFT-41
 #[test]
 fn frame_header_with_block_size_from_the_table_gives_that_block_size() {
     let frame = Frame::verbatim(0, 16, vec![samples(1, 1152, 16)]);
@@ -101,6 +104,7 @@ fn frame_header_with_block_size_from_the_table_gives_that_block_size() {
     assert_eq!(header.block_size, 1152);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn frame_header_with_block_size_in_eight_bits_at_its_end_gives_that_block_size() {
     let frame = Frame::verbatim(0, 16, vec![samples(1, 100, 16)]);
@@ -110,6 +114,7 @@ fn frame_header_with_block_size_in_eight_bits_at_its_end_gives_that_block_size()
     assert_eq!(header.block_size, 100);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn frame_header_with_block_size_in_sixteen_bits_at_its_end_gives_that_block_size() {
     let frame = Frame::verbatim(0, 16, vec![samples(1, 5000, 16)]);
@@ -119,6 +124,7 @@ fn frame_header_with_block_size_in_sixteen_bits_at_its_end_gives_that_block_size
     assert_eq!(header.block_size, 5000);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn frame_header_with_sample_rate_from_the_table_gives_that_rate() {
     let frame = Frame {
@@ -131,6 +137,7 @@ fn frame_header_with_sample_rate_from_the_table_gives_that_rate() {
     assert_eq!(header.sample_rate, Some(48_000));
 }
 
+// nornheim: SOFT-41
 #[test]
 fn frame_header_with_sample_rate_in_hertz_at_its_end_gives_that_rate() {
     let frame = Frame {
@@ -143,6 +150,7 @@ fn frame_header_with_sample_rate_in_hertz_at_its_end_gives_that_rate() {
     assert_eq!(header.sample_rate, Some(35_467));
 }
 
+// nornheim: SOFT-41
 #[test]
 fn frame_header_that_refers_to_the_stream_gives_no_sample_rate_or_bit_depth() {
     let header = parse_frame_header(&mono_frame().to_bytes()).unwrap();
@@ -150,6 +158,7 @@ fn frame_header_that_refers_to_the_stream_gives_no_sample_rate_or_bit_depth() {
     assert_eq!((header.sample_rate, header.bits_per_sample), (None, None));
 }
 
+// nornheim: SOFT-41
 #[test]
 fn frame_header_that_states_its_bit_depth_gives_that_bit_depth() {
     let frame = Frame {
@@ -162,6 +171,7 @@ fn frame_header_that_states_its_bit_depth_gives_that_bit_depth() {
     assert_eq!(header.bits_per_sample, Some(24));
 }
 
+// nornheim: SOFT-41
 #[test]
 fn frame_header_of_independent_channels_gives_their_number() {
     let frame = Frame::verbatim(0, 16, vec![samples(1, 16, 16); 6]);
@@ -171,6 +181,7 @@ fn frame_header_of_independent_channels_gives_their_number() {
     assert_eq!(header.channels, ChannelAssignment::Independent(6));
 }
 
+// nornheim: SOFT-41
 #[test]
 fn frame_header_of_a_mid_side_frame_gives_that_assignment() {
     let frame = stereo(Stereo::MidSide, samples(1, 16, 16), samples(2, 16, 16), 16);
@@ -180,6 +191,7 @@ fn frame_header_of_a_mid_side_frame_gives_that_assignment() {
     assert_eq!(header.channels, ChannelAssignment::MidSide);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn frame_header_gives_its_own_length_with_the_checksum() {
     // Four fixed bytes, three of number, two of block size, one of checksum.
@@ -193,6 +205,7 @@ fn frame_header_gives_its_own_length_with_the_checksum() {
     assert_eq!(header.length, 10);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn frame_header_with_a_changed_byte_is_invalid_by_its_checksum() {
     let mut bytes = mono_frame().to_bytes();
@@ -204,6 +217,7 @@ fn frame_header_with_a_changed_byte_is_invalid_by_its_checksum() {
     );
 }
 
+// nornheim: SOFT-41
 #[test]
 fn frame_header_with_the_reserved_block_size_is_invalid_naming_it() {
     let mut bytes = mono_frame().to_bytes();
@@ -215,6 +229,7 @@ fn frame_header_with_the_reserved_block_size_is_invalid_naming_it() {
     );
 }
 
+// nornheim: SOFT-41
 #[test]
 fn frame_header_with_the_forbidden_sample_rate_is_invalid_naming_it() {
     let mut bytes = mono_frame().to_bytes();
@@ -228,6 +243,7 @@ fn frame_header_with_the_forbidden_sample_rate_is_invalid_naming_it() {
     );
 }
 
+// nornheim: SOFT-41
 #[test]
 fn frame_header_with_a_reserved_channel_assignment_is_invalid_naming_it() {
     let mut bytes = mono_frame().to_bytes();
@@ -241,6 +257,7 @@ fn frame_header_with_a_reserved_channel_assignment_is_invalid_naming_it() {
     );
 }
 
+// nornheim: SOFT-41
 #[test]
 fn frame_header_with_the_reserved_bit_depth_is_invalid_naming_it() {
     let mut bytes = mono_frame().to_bytes();
@@ -252,6 +269,7 @@ fn frame_header_with_the_reserved_bit_depth_is_invalid_naming_it() {
     );
 }
 
+// nornheim: SOFT-41
 #[test]
 fn frame_header_cut_short_asks_for_more_bytes() {
     let bytes = mono_frame().to_bytes();
@@ -259,6 +277,7 @@ fn frame_header_cut_short_asks_for_more_bytes() {
     assert_eq!(parse_frame_header(&bytes[..5]), Err(FrameError::NeedMore));
 }
 
+// nornheim: SOFT-41
 #[test]
 fn bytes_that_do_not_start_with_the_sync_code_are_no_frame() {
     assert_eq!(
@@ -269,6 +288,7 @@ fn bytes_that_do_not_start_with_the_sync_code_are_no_frame() {
 
 // Subframes.
 
+// nornheim: SOFT-41
 #[test]
 fn constant_subframe_decodes_to_its_value_for_the_whole_block() {
     let frame = Frame {
@@ -279,6 +299,7 @@ fn constant_subframe_decodes_to_its_value_for_the_whole_block() {
     assert_eq!(decode_frame(&frame), [vec![-1234; 16]]);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn verbatim_subframe_decodes_to_its_samples() {
     let frame = mono_frame();
@@ -286,6 +307,7 @@ fn verbatim_subframe_decodes_to_its_samples() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn fixed_predictor_of_order_0_decodes_to_the_encoded_samples() {
     let frame = fixed(0);
@@ -293,6 +315,7 @@ fn fixed_predictor_of_order_0_decodes_to_the_encoded_samples() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn fixed_predictor_of_order_1_decodes_to_the_encoded_samples() {
     let frame = fixed(1);
@@ -300,6 +323,7 @@ fn fixed_predictor_of_order_1_decodes_to_the_encoded_samples() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn fixed_predictor_of_order_2_decodes_to_the_encoded_samples() {
     let frame = fixed(2);
@@ -307,6 +331,7 @@ fn fixed_predictor_of_order_2_decodes_to_the_encoded_samples() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn fixed_predictor_of_order_3_decodes_to_the_encoded_samples() {
     let frame = fixed(3);
@@ -314,6 +339,7 @@ fn fixed_predictor_of_order_3_decodes_to_the_encoded_samples() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn fixed_predictor_of_order_4_decodes_to_the_encoded_samples() {
     let frame = fixed(4);
@@ -321,6 +347,7 @@ fn fixed_predictor_of_order_4_decodes_to_the_encoded_samples() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn linear_predictor_of_order_1_decodes_to_the_encoded_samples() {
     let frame = linear(1);
@@ -328,6 +355,7 @@ fn linear_predictor_of_order_1_decodes_to_the_encoded_samples() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn linear_predictor_of_order_8_decodes_to_the_encoded_samples() {
     let frame = linear(8);
@@ -335,6 +363,7 @@ fn linear_predictor_of_order_8_decodes_to_the_encoded_samples() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn linear_predictor_of_order_32_decodes_to_the_encoded_samples() {
     let frame = linear(32);
@@ -342,6 +371,7 @@ fn linear_predictor_of_order_32_decodes_to_the_encoded_samples() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn linear_predictor_with_negative_coefficients_of_15_bits_decodes_to_the_encoded_samples() {
     let frame = predicted(
@@ -361,6 +391,7 @@ fn linear_predictor_with_negative_coefficients_of_15_bits_decodes_to_the_encoded
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn only_frame_with_a_predictor_of_the_forbidden_precision_fails_naming_it() {
     let frame = predicted(
@@ -380,6 +411,7 @@ fn only_frame_with_a_predictor_of_the_forbidden_precision_fails_naming_it() {
     );
 }
 
+// nornheim: SOFT-41
 #[test]
 fn subframe_with_three_wasted_bits_decodes_to_its_samples_with_the_low_bits_restored() {
     let shifted: Vec<i64> = samples(3, 16, 13)
@@ -394,6 +426,7 @@ fn subframe_with_three_wasted_bits_decodes_to_its_samples_with_the_low_bits_rest
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn only_frame_with_a_subframe_of_a_reserved_kind_fails_naming_it() {
     let frame = fixed(5);
@@ -406,6 +439,7 @@ fn only_frame_with_a_subframe_of_a_reserved_kind_fails_naming_it() {
 
 // Residuals.
 
+// nornheim: SOFT-41
 #[test]
 fn residual_with_four_bit_rice_parameters_decodes_to_the_encoded_samples() {
     let frame = with_residual(Residual {
@@ -417,6 +451,7 @@ fn residual_with_four_bit_rice_parameters_decodes_to_the_encoded_samples() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn residual_with_five_bit_rice_parameters_decodes_to_the_encoded_samples() {
     let frame = with_residual(Residual {
@@ -428,6 +463,7 @@ fn residual_with_five_bit_rice_parameters_decodes_to_the_encoded_samples() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn residual_with_rice_parameter_zero_decodes_to_the_encoded_samples() {
     let frame = with_residual(Residual {
@@ -439,6 +475,7 @@ fn residual_with_rice_parameter_zero_decodes_to_the_encoded_samples() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn residual_in_several_partitions_decodes_to_the_encoded_samples() {
     let frame = with_residual(Residual {
@@ -450,6 +487,7 @@ fn residual_in_several_partitions_decodes_to_the_encoded_samples() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn residual_with_one_sample_per_partition_decodes_to_the_encoded_samples() {
     // 64 samples in 64 partitions; with no warm-up samples the first
@@ -470,6 +508,7 @@ fn residual_with_one_sample_per_partition_decodes_to_the_encoded_samples() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn residual_with_escaped_partitions_decodes_to_the_encoded_samples() {
     let frame = with_residual(Residual {
@@ -481,6 +520,7 @@ fn residual_with_escaped_partitions_decodes_to_the_encoded_samples() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn residual_with_escaped_partitions_of_five_bit_parameters_decodes_to_the_encoded_samples() {
     let frame = with_residual(Residual {
@@ -492,6 +532,7 @@ fn residual_with_escaped_partitions_of_five_bit_parameters_decodes_to_the_encode
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn residual_escaped_with_zero_bits_decodes_to_the_prediction_alone() {
     // A ramp is predicted exactly by the second-order predictor, so every
@@ -512,6 +553,7 @@ fn residual_escaped_with_zero_bits_decodes_to_the_prediction_alone() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn only_frame_with_a_residual_whose_partitions_do_not_divide_the_block_fails_naming_it() {
     let frame = predicted(
@@ -537,6 +579,7 @@ fn only_frame_with_a_residual_whose_partitions_do_not_divide_the_block_fails_nam
 
 // Stereo.
 
+// nornheim: SOFT-41
 #[test]
 fn left_side_frame_decodes_to_the_left_and_right_channels() {
     let frame = stereo(Stereo::LeftSide, samples(1, 16, 16), samples(2, 16, 16), 16);
@@ -544,6 +587,7 @@ fn left_side_frame_decodes_to_the_left_and_right_channels() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn side_right_frame_decodes_to_the_left_and_right_channels() {
     let frame = stereo(
@@ -556,6 +600,7 @@ fn side_right_frame_decodes_to_the_left_and_right_channels() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn mid_side_frame_decodes_to_the_left_and_right_channels() {
     let frame = stereo(Stereo::MidSide, samples(1, 16, 16), samples(2, 16, 16), 16);
@@ -563,6 +608,7 @@ fn mid_side_frame_decodes_to_the_left_and_right_channels() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn mid_side_frame_with_an_odd_sum_decodes_to_the_left_and_right_channels() {
     let frame = stereo(Stereo::MidSide, vec![5; 16], vec![-2; 16], 16);
@@ -570,6 +616,7 @@ fn mid_side_frame_with_an_odd_sum_decodes_to_the_left_and_right_channels() {
     assert_eq!(decode_frame(&frame), [vec![5; 16], vec![-2; 16]]);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn left_side_frame_of_32_bits_with_a_33_bit_difference_decodes_to_both_extremes() {
     let left = vec![i64::from(i32::MAX); 16];
@@ -579,6 +626,7 @@ fn left_side_frame_of_32_bits_with_a_33_bit_difference_decodes_to_both_extremes(
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn mid_side_frame_of_32_bits_at_opposite_extremes_decodes_to_both_extremes() {
     let left = vec![i64::from(i32::MIN); 16];
@@ -596,6 +644,7 @@ fn extremes(bits: u32) -> Frame {
     Frame::verbatim(0, bits, vec![channel])
 }
 
+// nornheim: SOFT-41
 #[test]
 fn samples_of_4_bits_decode_to_the_encoded_values() {
     let frame = extremes(4);
@@ -603,6 +652,7 @@ fn samples_of_4_bits_decode_to_the_encoded_values() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn samples_of_8_bits_decode_to_the_encoded_values() {
     let frame = extremes(8);
@@ -610,6 +660,7 @@ fn samples_of_8_bits_decode_to_the_encoded_values() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn samples_of_15_bits_decode_to_the_encoded_values() {
     let frame = extremes(15);
@@ -617,6 +668,7 @@ fn samples_of_15_bits_decode_to_the_encoded_values() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn samples_of_16_bits_decode_to_the_encoded_values() {
     let frame = extremes(16);
@@ -624,6 +676,7 @@ fn samples_of_16_bits_decode_to_the_encoded_values() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn samples_of_24_bits_decode_to_the_encoded_values() {
     let frame = extremes(24);
@@ -631,6 +684,7 @@ fn samples_of_24_bits_decode_to_the_encoded_values() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn samples_of_32_bits_decode_to_the_encoded_values() {
     let frame = extremes(32);
@@ -638,6 +692,7 @@ fn samples_of_32_bits_decode_to_the_encoded_values() {
     assert_eq!(decode_frame(&frame), frame.channels);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn eight_channels_decode_each_to_its_own_samples() {
     let channels: Vec<Vec<i64>> = (0..8).map(|seed| samples(seed, 16, 16)).collect();
@@ -648,6 +703,7 @@ fn eight_channels_decode_each_to_its_own_samples() {
 
 // Whole frames and streams.
 
+// nornheim: SOFT-41
 #[test]
 fn only_frame_with_a_changed_sample_fails_by_its_checksum() {
     let frame = mono_frame();
@@ -661,6 +717,7 @@ fn only_frame_with_a_changed_sample_fails_by_its_checksum() {
     );
 }
 
+// nornheim: SOFT-41
 #[test]
 fn only_frame_whose_bit_depth_differs_from_the_stream_fails_naming_the_bit_depth() {
     let frame = Frame {
@@ -676,6 +733,7 @@ fn only_frame_whose_bit_depth_differs_from_the_stream_fails_naming_the_bit_depth
     );
 }
 
+// nornheim: SOFT-41
 #[test]
 fn stream_of_three_frames_decodes_to_their_samples_in_order() {
     let frames: Vec<Frame> = (0..3)
@@ -689,6 +747,7 @@ fn stream_of_three_frames_decodes_to_their_samples_in_order() {
     assert_eq!(decode(stream_of(&frames)).unwrap(), [expected]);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn stream_of_variable_block_sizes_decodes_to_its_samples_in_order() {
     let lengths = [16usize, 100, 37];
@@ -718,6 +777,7 @@ fn stream_of_variable_block_sizes_decodes_to_its_samples_in_order() {
     );
 }
 
+// nornheim: SOFT-41
 #[test]
 fn stream_with_a_stated_length_gives_exactly_that_many_samples() {
     // Two frames of 16 in a stream that states 20 samples: the last frame
@@ -734,6 +794,7 @@ fn stream_with_a_stated_length_gives_exactly_that_many_samples() {
     assert_eq!(decoded[0].len(), 20);
 }
 
+// nornheim: SOFT-41
 #[test]
 fn stream_that_ends_before_its_stated_length_fails_naming_both_positions() {
     let frames = [Frame::verbatim(0, 16, vec![samples(1, 16, 16)])];
@@ -746,6 +807,7 @@ fn stream_that_ends_before_its_stated_length_fails_naming_both_positions() {
     );
 }
 
+// nornheim: SOFT-41
 #[test]
 fn stream_cut_inside_its_last_frame_fails_naming_where_the_audio_stops() {
     let frames = [

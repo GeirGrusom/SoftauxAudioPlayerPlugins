@@ -215,6 +215,7 @@ fn joined(blocks: &[Vec<f32>], channels: usize) -> Vec<f32> {
 
 // The package.
 
+// nornheim: SOFT-45
 #[test]
 fn package_is_read_by_the_host_as_a_decoder_for_flac() {
     let manifest = package().manifest;
@@ -225,6 +226,7 @@ fn package_is_read_by_the_host_as_a_decoder_for_flac() {
     );
 }
 
+// nornheim: SOFT-45
 #[test]
 fn packaged_component_passes_the_hosts_check_of_its_world() {
     let package = package();
@@ -237,6 +239,7 @@ fn packaged_component_passes_the_hosts_check_of_its_world() {
 
 // probe
 
+// nornheim: SOFT-45
 #[test]
 fn probe_of_a_flac_file_is_certain() {
     let answer = decoder().probe(file(2, 16, 4).source(), &hint()).unwrap();
@@ -244,6 +247,7 @@ fn probe_of_a_flac_file_is_certain() {
     assert_eq!(answer, ProbeMatch::Certain);
 }
 
+// nornheim: SOFT-45
 #[test]
 fn probe_of_a_flac_file_behind_an_id3_tag_is_certain() {
     let mut bytes = id3_tag();
@@ -256,6 +260,7 @@ fn probe_of_a_flac_file_behind_an_id3_tag_is_certain() {
     assert_eq!(answer, ProbeMatch::Certain);
 }
 
+// nornheim: SOFT-45
 #[test]
 fn probe_of_another_format_named_flac_is_no() {
     let wav = b"RIFF\x24\x08\x00\x00WAVEfmt \x10\x00\x00\x00".to_vec();
@@ -267,6 +272,7 @@ fn probe_of_another_format_named_flac_is_no() {
     assert_eq!(answer, ProbeMatch::No);
 }
 
+// nornheim: SOFT-45
 #[test]
 fn probe_reads_the_four_bytes_of_the_marker() {
     let (source, watch) = watched(file(2, 16, 4).bytes);
@@ -276,6 +282,7 @@ fn probe_reads_the_four_bytes_of_the_marker() {
     assert_eq!(watch.bytes_read.load(Relaxed), 4);
 }
 
+// nornheim: SOFT-45
 #[test]
 fn probe_behind_an_id3_tag_reads_the_tags_header_and_the_marker() {
     let mut bytes = id3_tag();
@@ -289,6 +296,7 @@ fn probe_behind_an_id3_tag_reads_the_tags_header_and_the_marker() {
 
 // open
 
+// nornheim: SOFT-45
 #[test]
 fn open_of_a_16_bit_stereo_file_gives_its_source_information() {
     let file = file(2, 16, 10);
@@ -312,6 +320,7 @@ fn open_of_a_16_bit_stereo_file_gives_its_source_information() {
     );
 }
 
+// nornheim: SOFT-45
 #[test]
 fn open_of_a_24_bit_six_channel_file_gives_its_layout_and_bit_depth() {
     let (_, info) = opened(&file(6, 24, 4));
@@ -322,6 +331,7 @@ fn open_of_a_24_bit_six_channel_file_gives_its_layout_and_bit_depth() {
     );
 }
 
+// nornheim: SOFT-45
 #[test]
 fn open_of_a_file_without_a_stated_length_gives_no_length_and_no_bit_rate() {
     let mut info = StreamInfoFields::new(1, 16);
@@ -336,6 +346,7 @@ fn open_of_a_file_without_a_stated_length_gives_no_length_and_no_bit_rate() {
     assert_eq!((opened.frames, opened.bit_rate), (None, None));
 }
 
+// nornheim: SOFT-45
 #[test]
 fn open_of_a_file_with_an_invalid_sample_rate_is_bad_data_naming_the_field() {
     let mut info = StreamInfoFields::new(2, 16);
@@ -354,6 +365,7 @@ fn open_of_a_file_with_an_invalid_sample_rate_is_bad_data_naming_the_field() {
     );
 }
 
+// nornheim: SOFT-45
 #[test]
 fn open_of_a_file_that_is_not_flac_is_unsupported() {
     let error = decoder()
@@ -371,6 +383,7 @@ fn open_of_a_file_that_is_not_flac_is_unsupported() {
     );
 }
 
+// nornheim: SOFT-45
 #[test]
 fn open_for_tags_alone_reads_nothing_at_or_after_the_first_frame() {
     let file = file(2, 16, 10);
@@ -383,6 +396,7 @@ fn open_for_tags_alone_reads_nothing_at_or_after_the_first_frame() {
 
 // metadata and pictures
 
+// nornheim: SOFT-45
 #[test]
 fn metadata_gives_the_files_comments_under_the_standard_keys() {
     let (mut decoder, _) = opened(&file(2, 16, 4));
@@ -403,6 +417,7 @@ fn metadata_gives_the_files_comments_under_the_standard_keys() {
     );
 }
 
+// nornheim: SOFT-45
 #[test]
 fn pictures_gives_the_files_front_cover_as_stored() {
     let (mut decoder, _) = opened(&file(2, 16, 4));
@@ -421,6 +436,7 @@ fn pictures_gives_the_files_front_cover_as_stored() {
 
 // decode
 
+// nornheim: SOFT-45
 #[test]
 fn decode_gives_a_block_of_the_files_samples_as_floats_channel_after_channel() {
     let file = file(2, 16, 4);
@@ -431,6 +447,7 @@ fn decode_gives_a_block_of_the_files_samples_as_floats_channel_after_channel() {
     assert!(block == file.floats(0, BLOCK));
 }
 
+// nornheim: SOFT-45
 #[test]
 fn decode_asked_for_less_than_a_block_gives_that_many_frames() {
     let file = file(2, 16, 4);
@@ -441,6 +458,7 @@ fn decode_asked_for_less_than_a_block_gives_that_many_frames() {
     assert!(block == file.floats(0, 1000));
 }
 
+// nornheim: SOFT-45
 #[test]
 fn decode_in_small_pieces_gives_the_whole_file_in_order() {
     let file = file(2, 16, 4);
@@ -451,6 +469,7 @@ fn decode_in_small_pieces_gives_the_whole_file_in_order() {
     assert!(joined(&blocks, 2) == file.floats(0, 4 * BLOCK));
 }
 
+// nornheim: SOFT-45
 #[test]
 fn decode_of_a_24_bit_six_channel_file_gives_every_channel_its_own_samples() {
     let file = file(6, 24, 2);
@@ -461,6 +480,7 @@ fn decode_of_a_24_bit_six_channel_file_gives_every_channel_its_own_samples() {
     assert!(joined(&blocks, 6) == file.floats(0, 2 * BLOCK));
 }
 
+// nornheim: SOFT-45
 #[test]
 fn frames_decoded_to_the_end_number_what_open_reported() {
     let (mut decoder, info) = opened(&file(2, 16, 10));
@@ -473,6 +493,7 @@ fn frames_decoded_to_the_end_number_what_open_reported() {
     assert_eq!(Some(frames as u64), info.frames);
 }
 
+// nornheim: SOFT-45
 #[test]
 fn audio_is_read_from_the_host_64_kibibytes_at_a_time() {
     let file = file(2, 16, 40);
@@ -493,6 +514,7 @@ fn audio_is_read_from_the_host_64_kibibytes_at_a_time() {
 
 // seek
 
+// nornheim: SOFT-45
 #[test]
 fn seek_returns_the_frame_asked_for() {
     let (mut decoder, _) = opened(&file(2, 16, 10));
@@ -500,6 +522,7 @@ fn seek_returns_the_frame_asked_for() {
     assert_eq!(decoder.seek(20_123).unwrap(), 20_123);
 }
 
+// nornheim: SOFT-45
 #[test]
 fn decode_after_a_seek_gives_the_audio_from_that_frame_on() {
     let file = file(2, 16, 10);
@@ -511,6 +534,7 @@ fn decode_after_a_seek_gives_the_audio_from_that_frame_on() {
     assert!(joined(&blocks, 2) == file.floats(20_123, 10 * BLOCK));
 }
 
+// nornheim: SOFT-45
 #[test]
 fn seek_beyond_the_end_returns_the_files_length() {
     let (mut decoder, _) = opened(&file(2, 16, 10));
@@ -520,6 +544,7 @@ fn seek_beyond_the_end_returns_the_files_length() {
 
 // A damaged file.
 
+// nornheim: SOFT-45
 #[test]
 fn frame_lost_to_damage_is_decoded_as_silence_with_the_audio_after_it_in_place() {
     let file = file(1, 16, 10);
@@ -539,6 +564,7 @@ fn frame_lost_to_damage_is_decoded_as_silence_with_the_audio_after_it_in_place()
     assert!(joined(&blocks, 1) == expected);
 }
 
+// nornheim: SOFT-45
 #[test]
 fn file_cut_inside_a_frame_is_bad_data_naming_where_the_audio_stops() {
     let file = file(1, 16, 10);
@@ -564,6 +590,7 @@ fn file_cut_inside_a_frame_is_bad_data_naming_where_the_audio_stops() {
 
 // Parameters.
 
+// nornheim: SOFT-45
 #[test]
 fn setting_a_parameter_the_plugin_does_not_have_leaves_decoding_as_it_was() {
     let file = file(2, 16, 4);
