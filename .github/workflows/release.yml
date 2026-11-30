@@ -1,0 +1,53 @@
+name: Release
+
+# Makes a release of one plugin when a tag naming it is pushed, such as
+# flac-decoder-v0.1.0. The release holds the plugin package and its SHA-256,
+# which is what the player's build downloads and checks. Nothing else starts
+# this workflow, and it changes nothing but the release it makes.
+on:
+  push:
+    tags: ["*-v[0-9]*"]
+
+# Creating a release needs write access to the repository's contents.
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    name: Release ${{ github.ref_name }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update && sudo apt-get install --yes flac
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      # Built first, so that a tag that does not match its plugin's manifest
+      # fails before anything else is done.
+      - name: Build and pack the plugin the tag names
+        run: ci/pack-plugin.sh "${GITHUB_REF_NAME%-v*}" dist "${GITHUB_REF_NAME##*-v}"
+      # What is released has passed what CI runs.
+      - uses: actions/cache@v4
+        with:
+          path: test-files
+          key: test-files-${{ hashFiles('ci/fetch-test-files.sh') }}
+      - run: ci/fetch-test-files.sh
+      - run: cargo test --locked --package softaux-flac --package softaux-pack -- --include-ignored
+      - run: cargo test --locked --package softaux-plugin-tests
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Built from commit $GITHUB_SHA."
+            echo
+            echo "For the plugin interface of the player at commit $(cat wit/PLAYER_COMMIT)."
+            echo
+            echo '```'
+            cat dist/*.sha256
+            echo '```'
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
