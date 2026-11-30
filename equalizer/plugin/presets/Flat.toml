@@ -1,0 +1,12 @@
+# Everything at 0: the equalizer does nothing.
+preamp = 0.0
+"band.31" = 0.0
+"band.62" = 0.0
+"band.125" = 0.0
+"band.250" = 0.0
+"band.500" = 0.0
+"band.1k" = 0.0
+"band.2k" = 0.0
+"band.4k" = 0.0
+"band.8k" = 0.0
+"band.16k" = 0.0

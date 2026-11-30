@@ -4,16 +4,26 @@
 [workspace]
 resolver = "3"
 members = [
+    "equalizer/filters",
+    "equalizer/plugin",
     "flac/decoder",
     "flac/plugin",
     "spectrum/levels",
     "spectrum/plugin",
+    "support/dsp",
     "tools/pack",
     "tests",
 ]
 # What builds and tests natively. The plugin crates are built for
 # wasm32-unknown-unknown and are named explicitly when they are.
-default-members = ["flac/decoder", "spectrum/levels", "tools/pack", "tests"]
+default-members = [
+    "equalizer/filters",
+    "flac/decoder",
+    "spectrum/levels",
+    "support/dsp",
+    "tools/pack",
+    "tests",
+]
 
 [workspace.package]
 edition = "2024"
@@ -24,6 +34,8 @@ publish = false
 
 [workspace.dependencies]
 softaux-flac = { path = "flac/decoder" }
+softaux-dsp-support = { path = "support/dsp" }
+softaux-equalizer-filters = { path = "equalizer/filters" }
 softaux-pack = { path = "tools/pack" }
 softaux-spectrum-levels = { path = "spectrum/levels" }
 # The player's Plugin Host, which the tests load the plugins through, at the

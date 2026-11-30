@@ -3,6 +3,9 @@
 //! ```text
 //! softaux-pack MODULE MANIFEST PACKAGE
 //! ```
+//!
+//! The files of a `presets` directory beside the manifest are the plugin's
+//! presets, and go into the package.
 
 use std::fs;
 use std::process::ExitCode;
@@ -18,7 +21,8 @@ fn main() -> ExitCode {
         .and_then(|module_bytes| {
             let manifest_bytes =
                 fs::read(manifest).map_err(|error| format!("reading {manifest}: {error}"))?;
-            softaux_pack::package(&module_bytes, &manifest_bytes)
+            let presets = softaux_pack::presets_beside(std::path::Path::new(manifest))?;
+            softaux_pack::package(&module_bytes, &manifest_bytes, &presets)
                 .map_err(|error| format!("packing {module}: {error}"))
         })
         .and_then(|bytes| {

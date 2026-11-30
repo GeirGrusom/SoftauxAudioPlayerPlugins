@@ -1,11 +1,13 @@
 //! Makes a plugin module built for `wasm32-unknown-unknown` into a component
-//! and writes its plugin package: a zip archive holding `manifest.toml` and
-//! `plugin.wasm`, the layout the player's Plugin Host reads.
+//! and writes its plugin package: a zip archive holding `manifest.toml`,
+//! `plugin.wasm` and the plugin's presets under `presets/`, the layout the
+//! player's Plugin Host reads.
 //!
 //! The same bytes in give the same package out: entries carry no time of
-//! their own.
+//! their own, and presets are written in name order.
 
 use std::io::{Cursor, Write};
+use std::path::Path;
 
 use wit_component::ComponentEncoder;
 use zip::write::SimpleFileOptions;
@@ -21,14 +23,60 @@ pub fn component(module: &[u8]) -> Result<Vec<u8>, String> {
         .map_err(|error| format!("{error:#}"))
 }
 
-/// The plugin package holding `manifest` and the component made of `module`.
-pub fn package(module: &[u8], manifest: &[u8]) -> Result<Vec<u8>, String> {
-    let component = component(module)?;
+/// A preset that ships with a plugin: its file's name, such as
+/// `Bass boost.toml`, and the file's contents.
+pub type Preset = (String, Vec<u8>);
+
+/// The presets beside a plugin's manifest: the files of the `presets`
+/// directory there, in name order. A plugin without that directory has none.
+pub fn presets_beside(manifest: &Path) -> Result<Vec<Preset>, String> {
+    let directory = manifest.with_file_name("presets");
+    let listing = match std::fs::read_dir(&directory) {
+        Ok(listing) => listing,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(format!("reading {}: {error}", directory.display())),
+    };
+    let mut presets = Vec::new();
+    for entry in listing {
+        let path = entry
+            .map_err(|error| format!("reading {}: {error}", directory.display()))?
+            .path();
+        let name = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .ok_or_else(|| format!("{} has a name that is not text", path.display()))?
+            .to_owned();
+        let contents =
+            std::fs::read(&path).map_err(|error| format!("reading {}: {error}", path.display()))?;
+        presets.push((name, contents));
+    }
+    presets.sort();
+    Ok(presets)
+}
+
+/// The plugin package holding `manifest`, the component made of `module`,
+/// and `presets` under `presets/`, in name order whatever order they are
+/// given in.
+pub fn package(module: &[u8], manifest: &[u8], presets: &[Preset]) -> Result<Vec<u8>, String> {
+    archive(&component(module)?, manifest, presets)
+}
+
+/// The archive a plugin package is, of a component that has been made.
+pub fn archive(component: &[u8], manifest: &[u8], presets: &[Preset]) -> Result<Vec<u8>, String> {
+    let mut presets: Vec<&Preset> = presets.iter().collect();
+    presets.sort();
+    let mut entries = vec![
+        ("manifest.toml".to_owned(), manifest),
+        ("plugin.wasm".to_owned(), component),
+    ];
+    for (name, contents) in presets {
+        entries.push((format!("presets/{name}"), contents));
+    }
     let mut archive = ZipWriter::new(Cursor::new(Vec::new()));
     let options = SimpleFileOptions::default().last_modified_time(DateTime::default());
-    for (name, contents) in [("manifest.toml", manifest), ("plugin.wasm", &component[..])] {
+    for (name, contents) in entries {
         archive
-            .start_file(name, options)
+            .start_file(&name, options)
             .and_then(|()| archive.write_all(contents).map_err(Into::into))
             .map_err(|error| format!("writing {name}: {error}"))?;
     }
@@ -73,10 +121,117 @@ mod tests {
         );
     }
 
+    fn preset(name: &str, contents: &str) -> Preset {
+        (name.to_owned(), contents.as_bytes().to_vec())
+    }
+
+    /// The names of a package's entries, in the order they are stored.
+    fn entries(package: Vec<u8>) -> Vec<String> {
+        let mut archive = zip::ZipArchive::new(Cursor::new(package)).unwrap();
+        (0..archive.len())
+            .map(|index| {
+                archive
+                    .by_index(index)
+                    .unwrap()
+                    .name()
+                    .unwrap()
+                    .into_owned()
+            })
+            .collect()
+    }
+
+    // nornheim: SOFT-56
+    #[test]
+    fn presets_are_packed_under_presets_in_name_order() {
+        let presets = [preset("Rock.toml", "a = 1"), preset("Flat.toml", "a = 0")];
+
+        let package = archive(b"component", b"manifest", &presets).unwrap();
+
+        assert_eq!(
+            entries(package),
+            [
+                "manifest.toml",
+                "plugin.wasm",
+                "presets/Flat.toml",
+                "presets/Rock.toml"
+            ]
+        );
+    }
+
+    // nornheim: SOFT-56
+    #[test]
+    fn preset_is_packed_with_the_contents_of_its_file() {
+        let package = archive(b"component", b"manifest", &[preset("Flat.toml", "a = 0")]).unwrap();
+
+        let mut archive = zip::ZipArchive::new(Cursor::new(package)).unwrap();
+        let mut contents = String::new();
+        std::io::Read::read_to_string(
+            &mut archive.by_name("presets/Flat.toml").unwrap(),
+            &mut contents,
+        )
+        .unwrap();
+        assert_eq!(contents, "a = 0");
+    }
+
+    // nornheim: SOFT-56
+    #[test]
+    fn plugin_without_presets_is_packed_as_its_manifest_and_component_alone() {
+        let package = archive(b"component", b"manifest", &[]).unwrap();
+
+        assert_eq!(entries(package), ["manifest.toml", "plugin.wasm"]);
+    }
+
+    // nornheim: SOFT-56
+    #[test]
+    fn presets_given_in_another_order_give_the_same_package() {
+        let (flat, rock) = (preset("Flat.toml", "a = 0"), preset("Rock.toml", "a = 1"));
+
+        let one = archive(b"component", b"manifest", &[flat.clone(), rock.clone()]).unwrap();
+        let other = archive(b"component", b"manifest", &[rock, flat]).unwrap();
+
+        assert!(one == other);
+    }
+
+    /// A directory for a test, with a plugin's manifest in it.
+    fn plugin_directory(test: &str) -> std::path::PathBuf {
+        let directory =
+            std::env::temp_dir().join(format!("softaux-pack-{}-{test}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&directory);
+        std::fs::create_dir_all(&directory).unwrap();
+        std::fs::write(directory.join("manifest.toml"), "").unwrap();
+        directory
+    }
+
+    // nornheim: SOFT-56
+    #[test]
+    fn presets_beside_a_manifest_are_the_files_of_its_presets_directory_in_name_order() {
+        let directory = plugin_directory("with-presets");
+        std::fs::create_dir(directory.join("presets")).unwrap();
+        std::fs::write(directory.join("presets/Rock.toml"), "a = 1").unwrap();
+        std::fs::write(directory.join("presets/Flat.toml"), "a = 0").unwrap();
+
+        let presets = presets_beside(&directory.join("manifest.toml")).unwrap();
+
+        assert_eq!(
+            presets,
+            [preset("Flat.toml", "a = 0"), preset("Rock.toml", "a = 1")]
+        );
+    }
+
+    // nornheim: SOFT-56
+    #[test]
+    fn manifest_with_no_presets_directory_beside_it_has_no_presets() {
+        let directory = plugin_directory("without-presets");
+
+        let presets = presets_beside(&directory.join("manifest.toml")).unwrap();
+
+        assert_eq!(presets, []);
+    }
+
     // nornheim: SOFT-45
     #[test]
     fn bytes_that_are_not_a_module_are_refused() {
-        let error = package(b"not a module", b"").unwrap_err();
+        let error = package(b"not a module", b"", &[]).unwrap_err();
 
         assert!(error.contains("magic"), "the whole error: {error}");
     }

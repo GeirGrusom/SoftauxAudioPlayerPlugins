@@ -10,12 +10,18 @@ const WASM_TARGET: &str = "wasm32-unknown-unknown";
 
 /// Package, directory under the repository, module Cargo builds, and the
 /// name of the package file.
-const PLUGINS: [(&str, &str, &str, &str); 2] = [
+const PLUGINS: [(&str, &str, &str, &str); 3] = [
     (
         "softaux-flac-plugin",
         "flac",
         "softaux_flac_plugin",
         "flac-decoder",
+    ),
+    (
+        "softaux-equalizer-plugin",
+        "equalizer",
+        "softaux_equalizer_plugin",
+        "equalizer",
     ),
     (
         "softaux-spectrum-plugin",
@@ -29,7 +35,15 @@ fn main() {
     let manifest_dir = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("set by Cargo"));
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("set by Cargo"));
     let repository = manifest_dir.join("..");
-    for input in ["Cargo.toml", "Cargo.lock", "wit", "flac", "spectrum"] {
+    for input in [
+        "Cargo.toml",
+        "Cargo.lock",
+        "wit",
+        "flac",
+        "spectrum",
+        "equalizer",
+        "support",
+    ] {
         println!(
             "cargo::rerun-if-changed={}",
             repository.join(input).display()
@@ -67,7 +81,9 @@ fn main() {
         let manifest_path = repository.join(directory).join("plugin/manifest.toml");
         let manifest = fs::read(&manifest_path)
             .unwrap_or_else(|error| panic!("reading {}: {error}", manifest_path.display()));
-        let packed = softaux_pack::package(&module, &manifest)
+        let presets = softaux_pack::presets_beside(&manifest_path)
+            .unwrap_or_else(|error| panic!("the presets of {package}: {error}"));
+        let packed = softaux_pack::package(&module, &manifest, &presets)
             .unwrap_or_else(|error| panic!("packing {package}: {error}"));
         fs::write(out_dir.join(format!("{file_name}.softaux-plugin")), packed)
             .expect("writing the package");

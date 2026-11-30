@@ -8,6 +8,7 @@ build plugins.
 | Plugin | State |
 | --- | --- |
 | FLAC decoder | Decodes, seeks to an exact sample, reads tags and cover art, and plays through damage. Released as `flac-decoder-v0.1.0` |
+| Equalizer | A DSP effect: a graphic equalizer of ten bands an octave apart and a pre-amplifier, with ten presets. Not released yet |
 | Spectrum analyser | A visualizer: how loud the music is at each pitch, as bars, a line, a heat map or a turning grid of points, by its one setting. Not released yet |
 
 Everything is licensed under GPL-3.0-only, like the player. See `LICENSE`.
@@ -20,6 +21,9 @@ Everything is licensed under GPL-3.0-only, like the player. See `LICENSE`.
 | `flac/decoder/` | `softaux-flac`: the FLAC decoder as a plain Rust library, written from RFC 9639, with no dependencies. Builds and is tested natively |
 | `flac/plugin/` | The FLAC plugin: the decoder contract over the library, and its `manifest.toml` |
 | `tools/pack/` | `softaux-pack`: makes a built plugin module into a component and writes its package |
+| `equalizer/filters/` | `softaux-equalizer-filters`: the equalizer's ten peaking filters and pre-amplifier, with settings that are approached without a click. A plain Rust library with no dependencies |
+| `equalizer/plugin/` | The equalizer plugin: the DSP contract over the library, its `manifest.toml`, and its presets in `presets/` |
+| `support/dsp/` | `softaux-dsp-support`: what a DSP plugin needs so as not to allocate while it processes, the block arena. The one crate here with `unsafe` code outside the generated bindings; its tests run under Miri in CI |
 | `spectrum/levels/` | `softaux-spectrum-levels`: from a magnitude spectrum to levels by pitch that rise at once and fall steadily. A plain Rust library with no dependencies |
 | `spectrum/plugin/` | The spectrum analyser plugin: the visualizer contract over the library, its one shader, and its `manifest.toml` |
 | `tests/` | Tests that load the built plugin packages through the player's Plugin Host and Visualization Host |
@@ -108,6 +112,15 @@ verifies:
 fn seek_returns_the_sample_asked_for() { ... }
 ```
 
+### The equalizer's bands together
+
+The equalizer's bands are each an octave wide and overlap, as in the graphic
+equalizers it is modelled on: neighbours raised alike raise what lies between
+them by more than either is set to. With every band at +6 dB, at 48 kHz, the
+response from 31 Hz to 16 kHz lies between 6.6 and 9.3 dB. Each shipped
+preset lowers the pre-amplifier by what its bands together raise their
+loudest pitch, so that no preset makes anything louder than it was.
+
 ## Releasing a plugin
 
 A release is made by pushing a tag that names the plugin and its version,
@@ -124,6 +137,9 @@ SHA-256. It fails if the version in the tag is not the version in the
 plugin's `manifest.toml`. The player's build downloads the package of the
 release its repository names and checks it against the SHA-256 recorded
 there.
+
+A plugin's presets are the files of the `presets` directory beside its
+manifest; they go into the package.
 
 The package can be built the same way anywhere, and the same commit gives the
 same bytes:

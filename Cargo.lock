@@ -2443,6 +2443,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "softaux-dsp-support"
+version = "0.1.0"
+
+[[package]]
+name = "softaux-equalizer-filters"
+version = "0.1.0"
+
+[[package]]
+name = "softaux-equalizer-plugin"
+version = "0.1.0"
+dependencies = [
+ "softaux-dsp-support",
+ "softaux-equalizer-filters",
+ "wit-bindgen",
+]
+
+[[package]]
 name = "softaux-flac"
 version = "0.1.0"
 dependencies = [
@@ -2496,6 +2513,7 @@ name = "softaux-plugin-tests"
 version = "0.0.0"
 dependencies = [
  "pollster",
+ "softaux-equalizer-filters",
  "softaux-pack",
  "softaux-plugin-host",
  "softaux-visualization-host",

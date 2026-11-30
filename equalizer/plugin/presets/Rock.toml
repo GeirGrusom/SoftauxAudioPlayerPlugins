@@ -1,0 +1,14 @@
+# Both ends raised a little, the middle lowered a little.
+# The pre-amplifier is lowered by what the bands together raise their
+# loudest pitch, so that nothing is made louder than it was.
+preamp = -5.0
+"band.31" = 4.0
+"band.62" = 3.0
+"band.125" = 1.0
+"band.250" = 0.0
+"band.500" = -1.0
+"band.1k" = -2.0
+"band.2k" = -1.0
+"band.4k" = 1.0
+"band.8k" = 3.0
+"band.16k" = 4.0

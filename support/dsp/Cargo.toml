@@ -1,0 +1,12 @@
+[package]
+name = "softaux-dsp-support"
+description = "Guest-side support for DSP plugins: the block arena that keeps process away from the general-purpose allocator"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
