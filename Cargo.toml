@@ -5,6 +5,7 @@
 resolver = "3"
 members = [
     "equalizer/filters",
+    "equalizer/plugin",
     "flac/decoder",
     "flac/plugin",
     "spectrum/levels",

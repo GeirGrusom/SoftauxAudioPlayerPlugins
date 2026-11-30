@@ -1,0 +1,14 @@
+# More of the highest octaves.
+# The pre-amplifier is lowered by what the bands together raise their
+# loudest pitch, so that nothing is made louder than it was.
+preamp = -8.0
+"band.31" = 0.0
+"band.62" = 0.0
+"band.125" = 0.0
+"band.250" = 0.0
+"band.500" = 0.0
+"band.1k" = 0.0
+"band.2k" = 1.0
+"band.4k" = 3.0
+"band.8k" = 5.0
+"band.16k" = 6.0

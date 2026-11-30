@@ -3,7 +3,8 @@
 #
 #   ci/pack-plugin.sh NAME OUT_DIR [VERSION]
 #
-# NAME is the plugin's release name: flac-decoder or spectrum-analyser. The package is
+# NAME is the plugin's release name: equalizer, flac-decoder or
+# spectrum-analyser. The package is
 # written to OUT_DIR as NAME-<version>.softaux-plugin, where the version is
 # the one in the plugin's manifest, and its SHA-256 as the same name with
 # .sha256 added. With VERSION given, the script fails unless the manifest
@@ -19,6 +20,7 @@ out=${2:?usage: ci/pack-plugin.sh NAME OUT_DIR [VERSION]}
 expected=${3:-}
 
 case "$name" in
+    equalizer) directory=equalizer; package=softaux-equalizer-plugin; module=softaux_equalizer_plugin ;;
     flac-decoder) directory=flac; package=softaux-flac-plugin; module=softaux_flac_plugin ;;
     spectrum-analyser) directory=spectrum; package=softaux-spectrum-plugin; module=softaux_spectrum_plugin ;;
     *) echo "$name is not a plugin of this repository" >&2; exit 1 ;;

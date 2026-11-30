@@ -1,0 +1,15 @@
+# What comes out of headphones someone else is wearing: next to no bass, and a
+# peak around 2 kHz.
+# The pre-amplifier is lowered by what the bands together raise their
+# loudest pitch, so that nothing is made louder than it was.
+preamp = -9.0
+"band.31" = -12.0
+"band.62" = -12.0
+"band.125" = -12.0
+"band.250" = -9.5
+"band.500" = -5.5
+"band.1k" = 2.0
+"band.2k" = 7.5
+"band.4k" = 5.0
+"band.8k" = 3.0
+"band.16k" = 5.0

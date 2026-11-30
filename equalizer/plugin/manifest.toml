@@ -1,0 +1,137 @@
+[plugin]
+id = "org.softaux.dsp.equalizer"
+name = "Equalizer"
+version = "0.1.0"
+kind = "dsp"
+api = "0.1"
+author = "Softaux"
+description = "A graphic equalizer: ten bands an octave apart and a pre-amplifier."
+
+[limits]
+memory_mib = 16
+
+[dsp]
+channels = "any"
+
+# The order of the parameters is the order the plugin is given their values
+# in: the pre-amplifier, then the bands from the lowest up.
+[[param]]
+id = "preamp"
+name = "Pre-amplifier"
+type = "float"
+min = -12.0
+max = 12.0
+default = 0.0
+unit = "dB"
+scale = "linear"
+step = 0.5
+
+[[param]]
+id = "band.31"
+name = "31 Hz"
+type = "float"
+min = -12.0
+max = 12.0
+default = 0.0
+unit = "dB"
+scale = "linear"
+step = 0.5
+
+[[param]]
+id = "band.62"
+name = "62 Hz"
+type = "float"
+min = -12.0
+max = 12.0
+default = 0.0
+unit = "dB"
+scale = "linear"
+step = 0.5
+
+[[param]]
+id = "band.125"
+name = "125 Hz"
+type = "float"
+min = -12.0
+max = 12.0
+default = 0.0
+unit = "dB"
+scale = "linear"
+step = 0.5
+
+[[param]]
+id = "band.250"
+name = "250 Hz"
+type = "float"
+min = -12.0
+max = 12.0
+default = 0.0
+unit = "dB"
+scale = "linear"
+step = 0.5
+
+[[param]]
+id = "band.500"
+name = "500 Hz"
+type = "float"
+min = -12.0
+max = 12.0
+default = 0.0
+unit = "dB"
+scale = "linear"
+step = 0.5
+
+[[param]]
+id = "band.1k"
+name = "1 kHz"
+type = "float"
+min = -12.0
+max = 12.0
+default = 0.0
+unit = "dB"
+scale = "linear"
+step = 0.5
+
+[[param]]
+id = "band.2k"
+name = "2 kHz"
+type = "float"
+min = -12.0
+max = 12.0
+default = 0.0
+unit = "dB"
+scale = "linear"
+step = 0.5
+
+[[param]]
+id = "band.4k"
+name = "4 kHz"
+type = "float"
+min = -12.0
+max = 12.0
+default = 0.0
+unit = "dB"
+scale = "linear"
+step = 0.5
+
+[[param]]
+id = "band.8k"
+name = "8 kHz"
+type = "float"
+min = -12.0
+max = 12.0
+default = 0.0
+unit = "dB"
+scale = "linear"
+step = 0.5
+
+[[param]]
+id = "band.16k"
+name = "16 kHz"
+type = "float"
+min = -12.0
+max = 12.0
+default = 0.0
+unit = "dB"
+scale = "linear"
+step = 0.5

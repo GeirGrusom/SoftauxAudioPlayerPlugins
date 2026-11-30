@@ -8,6 +8,10 @@
 pub const FLAC_PACKAGE: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/flac-decoder.softaux-plugin"));
 
+/// The equalizer's plugin package.
+pub const EQUALIZER_PACKAGE: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/equalizer.softaux-plugin"));
+
 /// The spectrum analyser's plugin package.
 pub const SPECTRUM_PACKAGE: &[u8] = include_bytes!(concat!(
     env!("OUT_DIR"),
