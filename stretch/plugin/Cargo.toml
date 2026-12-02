@@ -1,0 +1,19 @@
+[package]
+name = "softaux-stretch-plugin"
+description = "The time stretcher plugin for the Softaux Audio Player: tempo and pitch, set separately"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+softaux-stretch-vocoder.workspace = true
+wit-bindgen.workspace = true
+
+[lints]
+workspace = true

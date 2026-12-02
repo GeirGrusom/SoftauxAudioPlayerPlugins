@@ -17,3 +17,7 @@ pub const SPECTRUM_PACKAGE: &[u8] = include_bytes!(concat!(
     env!("OUT_DIR"),
     "/spectrum-analyser.softaux-plugin"
 ));
+
+/// The time stretcher's plugin package.
+pub const STRETCHER_PACKAGE: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/time-stretcher.softaux-plugin"));

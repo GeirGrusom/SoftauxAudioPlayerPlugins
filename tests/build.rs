@@ -8,26 +8,39 @@ use std::process::Command;
 
 const WASM_TARGET: &str = "wasm32-unknown-unknown";
 
-/// Package, directory under the repository, module Cargo builds, and the
-/// name of the package file.
-const PLUGINS: [(&str, &str, &str, &str); 3] = [
+/// Package, directory under the repository, module Cargo builds, the name
+/// of the package file, and the flags the compiler is given for it, which
+/// are those `ci/pack-plugin.sh` gives it.
+const PLUGINS: [(&str, &str, &str, &str, &str); 4] = [
     (
         "softaux-flac-plugin",
         "flac",
         "softaux_flac_plugin",
         "flac-decoder",
+        "",
     ),
     (
         "softaux-equalizer-plugin",
         "equalizer",
         "softaux_equalizer_plugin",
         "equalizer",
+        "",
     ),
     (
         "softaux-spectrum-plugin",
         "spectrum",
         "softaux_spectrum_plugin",
         "spectrum-analyser",
+        "",
+    ),
+    (
+        "softaux-stretch-plugin",
+        "stretch",
+        "softaux_stretch_plugin",
+        "time-stretcher",
+        // Its transforms are most of its work, and with WebAssembly's
+        // vector instructions they take about two thirds of the time.
+        "-Ctarget-feature=+simd128",
     ),
 ];
 
@@ -42,6 +55,7 @@ fn main() {
         "flac",
         "spectrum",
         "equalizer",
+        "stretch",
         "support",
     ] {
         println!(
@@ -53,7 +67,7 @@ fn main() {
     // A target directory of its own, inside the workspace's, so this build
     // and the one that runs it never wait on each other's lock.
     let target_dir = repository.join("target").join("plugins");
-    for (package, directory, module_name, file_name) in PLUGINS {
+    for (package, directory, module_name, file_name, flags) in PLUGINS {
         let cargo = env::var_os("CARGO").expect("set by Cargo");
         let status = Command::new(cargo)
             .current_dir(&repository)
@@ -62,7 +76,7 @@ fn main() {
             .arg(&target_dir)
             // The plugin is built the same way whatever is being done to
             // the crate that embeds it.
-            .env_remove("RUSTFLAGS")
+            .env("RUSTFLAGS", flags)
             .env_remove("CARGO_ENCODED_RUSTFLAGS")
             .env_remove("CARGO_TARGET_DIR")
             .env_remove("CARGO_BUILD_TARGET")

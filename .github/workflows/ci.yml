@@ -50,7 +50,8 @@ jobs:
       - run: >-
           cargo clippy --release --target wasm32-unknown-unknown
           --package softaux-equalizer-plugin --package softaux-flac-plugin
-          --package softaux-spectrum-plugin --locked -- -D warnings
+          --package softaux-spectrum-plugin --package softaux-stretch-plugin
+          --locked -- -D warnings
 
   test:
     name: Test
@@ -102,7 +103,8 @@ jobs:
       - run: >-
           cargo build --release --target wasm32-unknown-unknown
           --package softaux-equalizer-plugin --package softaux-flac-plugin
-          --package softaux-spectrum-plugin --locked
+          --package softaux-spectrum-plugin --package softaux-stretch-plugin
+          --locked
 
   # The block arena of the DSP support crate is an allocator, which cannot
   # be written without unsafe: its tests are run under Miri.

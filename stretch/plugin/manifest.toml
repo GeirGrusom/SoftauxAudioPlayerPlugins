@@ -1,0 +1,11 @@
+[plugin]
+id = "org.softaux.stretcher.vocoder"
+name = "Time stretcher"
+version = "0.1.0"
+kind = "stretcher"
+api = "0.1"
+author = "Softaux"
+description = "Changes how fast music plays without changing its pitch, and its pitch without changing how fast it plays."
+
+[limits]
+memory_mib = 32
