@@ -1,6 +1,6 @@
 [plugin]
-id = "org.softaux.stretcher.vocoder"
-name = "Time stretcher"
+id = "org.softaux.stretcher.tempo"
+name = "Tempo and pitch"
 version = "0.1.0"
 kind = "stretcher"
 api = "0.1"

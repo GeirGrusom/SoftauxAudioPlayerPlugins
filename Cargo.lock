@@ -2534,15 +2534,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "softaux-stretch-plugin"
+name = "softaux-tempo-plugin"
 version = "0.1.0"
 dependencies = [
- "softaux-stretch-vocoder",
+ "softaux-tempo-vocoder",
  "wit-bindgen",
 ]
 
 [[package]]
-name = "softaux-stretch-vocoder"
+name = "softaux-tempo-vocoder"
 version = "0.1.0"
 
 [[package]]

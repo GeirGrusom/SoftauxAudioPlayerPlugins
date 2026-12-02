@@ -3,7 +3,7 @@
 
 use std::f64::consts::PI;
 
-use softaux_stretch_vocoder::{Rate, Stretched, Stretcher};
+use softaux_tempo_vocoder::{Rate, Stretched, Stretcher};
 
 const SAMPLE_RATE: u32 = 48_000;
 /// Frames given at a time, as the player gives them.

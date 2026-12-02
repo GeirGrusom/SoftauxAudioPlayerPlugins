@@ -1,5 +1,5 @@
 [package]
-name = "softaux-stretch-vocoder"
+name = "softaux-tempo-vocoder"
 description = "A phase vocoder: changes the tempo of audio without changing its pitch, and its pitch without changing its tempo"
 version = "0.1.0"
 edition.workspace = true

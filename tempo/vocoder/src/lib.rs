@@ -1,7 +1,7 @@
 //! A phase vocoder: changes the tempo of audio without changing its pitch,
 //! and its pitch without changing its tempo.
 //!
-//! This is the arithmetic of the Softaux time stretcher plugin, kept apart
+//! This is the arithmetic of the Softaux tempo and pitch plugin, kept apart
 //! from the plugin so that it builds and is tested natively. It has no
 //! dependencies and uses no `unsafe`.
 //!

@@ -1,4 +1,4 @@
-//! The time stretcher's plugin package, prepared and run through the
+//! The tempo and pitch plugin's package, prepared and run through the
 //! player's Plugin Host: what the player is given by it. Every block is
 //! checked by the host before it gets here.
 
@@ -14,7 +14,7 @@ use softaux_plugin_host::sandbox::{InstanceConfig, PluginRuntime};
 use softaux_plugin_host::stretcher::{
     Rate, StretchConfig, Stretched, StretcherInstance, StretcherTimeLimits,
 };
-use softaux_plugin_tests::STRETCHER_PACKAGE;
+use softaux_plugin_tests::TEMPO_PACKAGE;
 use wasmtime::component::Component;
 
 const SAMPLE_RATE: u32 = 48_000;
@@ -22,7 +22,7 @@ const SAMPLE_RATE: u32 = 48_000;
 const BLOCK: usize = 4096;
 
 fn package() -> Package {
-    read_package(Cursor::new(STRETCHER_PACKAGE), &PackageLimits::default()).unwrap()
+    read_package(Cursor::new(TEMPO_PACKAGE), &PackageLimits::default()).unwrap()
 }
 
 fn at(tempo: f32, pitch: f32) -> Rate {

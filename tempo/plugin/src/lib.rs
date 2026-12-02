@@ -1,6 +1,6 @@
-//! The time stretcher plugin for the Softaux Audio Player.
+//! The tempo and pitch plugin for the Softaux Audio Player.
 //!
-//! The stretching is in the `softaux-stretch-vocoder` crate. This crate is
+//! The stretching is in the `softaux-tempo-vocoder` crate. This crate is
 //! the stretcher contract of `softaux:plugin` over it.
 //!
 //! A stretcher is called where audio is decoded, not on the thread that
@@ -13,7 +13,7 @@ use std::cell::RefCell;
 
 use bindings::exports::softaux::plugin::stretcher::{Guest, Rate, StretchConfig, Stretched};
 use bindings::softaux::plugin::types::{ParamValue, PluginError};
-use softaux_stretch_vocoder::{self as vocoder, Stretcher};
+use softaux_tempo_vocoder::{self as vocoder, Stretcher};
 
 thread_local! {
     static STRETCHER: RefCell<Option<Stretcher>> = const { RefCell::new(None) };

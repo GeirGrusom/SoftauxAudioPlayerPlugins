@@ -34,10 +34,10 @@ const PLUGINS: [(&str, &str, &str, &str, &str); 4] = [
         "",
     ),
     (
-        "softaux-stretch-plugin",
-        "stretch",
-        "softaux_stretch_plugin",
-        "time-stretcher",
+        "softaux-tempo-plugin",
+        "tempo",
+        "softaux_tempo_plugin",
+        "tempo-and-pitch",
         // Its transforms are most of its work, and with WebAssembly's
         // vector instructions they take about two thirds of the time.
         "-Ctarget-feature=+simd128",
@@ -55,7 +55,7 @@ fn main() {
         "flac",
         "spectrum",
         "equalizer",
-        "stretch",
+        "tempo",
         "support",
     ] {
         println!(

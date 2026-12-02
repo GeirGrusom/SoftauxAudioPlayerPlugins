@@ -1,4 +1,4 @@
-//! How fast the packaged FLAC plugin decodes, and the packaged time stretcher
+//! How fast the packaged FLAC plugin decodes, and the packaged tempo and pitch plugin
 //! stretches, inside the Plugin Host.
 //!
 //! Timing depends on the machine, so these are run on request:
@@ -22,7 +22,7 @@ use softaux_plugin_host::manifest::PluginKind;
 use softaux_plugin_host::package::{PackageLimits, read_package};
 use softaux_plugin_host::sandbox::{InstanceConfig, PluginRuntime};
 use softaux_plugin_host::stretcher::{Rate, StretchConfig, StretcherInstance, StretcherTimeLimits};
-use softaux_plugin_tests::{FLAC_PACKAGE, STRETCHER_PACKAGE};
+use softaux_plugin_tests::{FLAC_PACKAGE, TEMPO_PACKAGE};
 use wasmtime::component::Component;
 
 /// A file of the IETF test suite's standard set, by its number.
@@ -125,7 +125,7 @@ fn stretches_times_real_time(rate: Rate) -> f64 {
     const BLOCK: usize = 4096;
     const SECONDS: usize = 60;
 
-    let package = read_package(Cursor::new(STRETCHER_PACKAGE), &PackageLimits::default()).unwrap();
+    let package = read_package(Cursor::new(TEMPO_PACKAGE), &PackageLimits::default()).unwrap();
     let runtime = PluginRuntime::new(engine::new().unwrap()).unwrap();
     let component = Component::new(runtime.engine(), &package.component).unwrap();
     let mut stretcher = StretcherInstance::prepare(

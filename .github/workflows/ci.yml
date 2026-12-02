@@ -50,7 +50,7 @@ jobs:
       - run: >-
           cargo clippy --release --target wasm32-unknown-unknown
           --package softaux-equalizer-plugin --package softaux-flac-plugin
-          --package softaux-spectrum-plugin --package softaux-stretch-plugin
+          --package softaux-spectrum-plugin --package softaux-tempo-plugin
           --locked -- -D warnings
 
   test:
@@ -77,7 +77,7 @@ jobs:
           python3 ci/test-trx.py TestResults/decoder.trx
           --locked --no-fail-fast --package softaux-flac --package softaux-pack
           --package softaux-spectrum-levels --package softaux-equalizer-filters
-          --package softaux-stretch-vocoder --package softaux-dsp-support
+          --package softaux-tempo-vocoder --package softaux-dsp-support
           -- --include-ignored
       - if: ${{ !cancelled() }}
         run: >-
@@ -103,7 +103,7 @@ jobs:
       - run: >-
           cargo build --release --target wasm32-unknown-unknown
           --package softaux-equalizer-plugin --package softaux-flac-plugin
-          --package softaux-spectrum-plugin --package softaux-stretch-plugin
+          --package softaux-spectrum-plugin --package softaux-tempo-plugin
           --locked
 
   # The block arena of the DSP support crate is an allocator, which cannot

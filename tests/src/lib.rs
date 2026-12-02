@@ -18,6 +18,6 @@ pub const SPECTRUM_PACKAGE: &[u8] = include_bytes!(concat!(
     "/spectrum-analyser.softaux-plugin"
 ));
 
-/// The time stretcher's plugin package.
-pub const STRETCHER_PACKAGE: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/time-stretcher.softaux-plugin"));
+/// The tempo and pitch plugin's package.
+pub const TEMPO_PACKAGE: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/tempo-and-pitch.softaux-plugin"));

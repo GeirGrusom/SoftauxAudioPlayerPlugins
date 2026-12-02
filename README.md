@@ -10,7 +10,7 @@ build plugins.
 | FLAC decoder | Decodes, seeks to an exact sample, reads tags and cover art, and plays through damage. Released as `flac-decoder-v0.1.0` |
 | Equalizer | A DSP effect: a graphic equalizer of ten bands an octave apart and a pre-amplifier, with ten presets. Released as `equalizer-v0.1.0` |
 | Spectrum analyser | A visualizer: how loud the music is at each pitch, as bars, a line, a heat map or a turning grid of points, by its one setting. Released as `spectrum-analyser-v0.1.0` |
-| Time stretcher | Changes the tempo of what plays without changing its pitch, and its pitch without changing its tempo. A phase vocoder. Not released yet |
+| Tempo and pitch | Changes the tempo of what plays without changing its pitch, and its pitch without changing its tempo. A phase vocoder. Not released yet |
 
 Everything is licensed under GPL-3.0-only, like the player. See `LICENSE`.
 
@@ -27,8 +27,8 @@ Everything is licensed under GPL-3.0-only, like the player. See `LICENSE`.
 | `support/dsp/` | `softaux-dsp-support`: what a DSP plugin needs so as not to allocate while it processes, the block arena. The one crate here with `unsafe` code outside the generated bindings; its tests run under Miri in CI |
 | `spectrum/levels/` | `softaux-spectrum-levels`: from a magnitude spectrum to levels by pitch that rise at once and fall steadily. A plain Rust library with no dependencies |
 | `spectrum/plugin/` | The spectrum analyser plugin: the visualizer contract over the library, its one shader, and its `manifest.toml` |
-| `stretch/plugin/` | The time stretcher plugin: the stretcher contract over the library, and its `manifest.toml`. Built with WebAssembly's vector instructions (`simd128`), by `ci/pack-plugin.sh` and by the tests alike |
-| `stretch/vocoder/` | `softaux-stretch-vocoder`: a phase vocoder with its own Fourier transform, which lengthens or shortens audio and reads it back at another speed. A plain Rust library with no dependencies |
+| `tempo/plugin/` | The tempo and pitch plugin: the stretcher contract over the library, and its `manifest.toml`. Built with WebAssembly's vector instructions (`simd128`), by `ci/pack-plugin.sh` and by the tests alike |
+| `tempo/vocoder/` | `softaux-tempo-vocoder`: a phase vocoder with its own Fourier transform, which lengthens or shortens audio and reads it back at another speed. A plain Rust library with no dependencies |
 | `tests/` | Tests that load the built plugin packages through the player's Plugin Host and Visualization Host |
 | `ci/` | Scripts for the interface copy and the test files |
 

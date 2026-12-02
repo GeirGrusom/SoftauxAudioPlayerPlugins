@@ -10,8 +10,8 @@ members = [
     "flac/plugin",
     "spectrum/levels",
     "spectrum/plugin",
-    "stretch/plugin",
-    "stretch/vocoder",
+    "tempo/plugin",
+    "tempo/vocoder",
     "support/dsp",
     "tools/pack",
     "tests",
@@ -22,7 +22,7 @@ default-members = [
     "equalizer/filters",
     "flac/decoder",
     "spectrum/levels",
-    "stretch/vocoder",
+    "tempo/vocoder",
     "support/dsp",
     "tools/pack",
     "tests",
@@ -41,7 +41,7 @@ softaux-dsp-support = { path = "support/dsp" }
 softaux-equalizer-filters = { path = "equalizer/filters" }
 softaux-pack = { path = "tools/pack" }
 softaux-spectrum-levels = { path = "spectrum/levels" }
-softaux-stretch-vocoder = { path = "stretch/vocoder" }
+softaux-tempo-vocoder = { path = "tempo/vocoder" }
 # The player's Plugin Host, which the tests load the plugins through, at the
 # commit the interface copy was taken from: keep `rev` the same as
 # wit/PLAYER_COMMIT. Wasmtime is the version that commit pins.
