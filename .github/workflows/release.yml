@@ -41,7 +41,8 @@ jobs:
       - run: >-
           cargo test --locked --package softaux-flac --package softaux-pack
           --package softaux-spectrum-levels --package softaux-equalizer-filters
-          --package softaux-dsp-support -- --include-ignored
+          --package softaux-tempo-vocoder --package softaux-dsp-support
+          -- --include-ignored
       - run: cargo test --locked --package softaux-plugin-tests
       - name: Create the release
         env:

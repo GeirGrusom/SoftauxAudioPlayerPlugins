@@ -17,3 +17,7 @@ pub const SPECTRUM_PACKAGE: &[u8] = include_bytes!(concat!(
     env!("OUT_DIR"),
     "/spectrum-analyser.softaux-plugin"
 ));
+
+/// The tempo and pitch plugin's package.
+pub const TEMPO_PACKAGE: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/tempo-and-pitch.softaux-plugin"));
