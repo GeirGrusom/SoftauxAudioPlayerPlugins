@@ -76,7 +76,7 @@ jobs:
           python3 ci/test-trx.py TestResults/decoder.trx
           --locked --no-fail-fast --package softaux-flac --package softaux-pack
           --package softaux-spectrum-levels --package softaux-equalizer-filters
-          --package softaux-dsp-support
+          --package softaux-stretch-vocoder --package softaux-dsp-support
           -- --include-ignored
       - if: ${{ !cancelled() }}
         run: >-

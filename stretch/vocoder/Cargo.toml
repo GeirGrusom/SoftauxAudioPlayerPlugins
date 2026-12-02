@@ -1,0 +1,12 @@
+[package]
+name = "softaux-stretch-vocoder"
+description = "A phase vocoder: changes the tempo of audio without changing its pitch, and its pitch without changing its tempo"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

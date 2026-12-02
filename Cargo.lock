@@ -2534,6 +2534,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "softaux-stretch-vocoder"
+version = "0.1.0"
+
+[[package]]
 name = "softaux-visualization-host"
 version = "0.1.0"
 source = "git+https://github.com/GeirGrusom/SoftauxAudioPlayer?rev=ac78e1686b555f3d658f65bf7329c432e77fe81b#ac78e1686b555f3d658f65bf7329c432e77fe81b"
