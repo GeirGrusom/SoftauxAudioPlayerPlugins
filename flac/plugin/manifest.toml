@@ -1,9 +1,9 @@
 [plugin]
 id = "org.softaux.decoder.flac"
 name = "FLAC decoder"
-version = "0.1.0"
+version = "2.0.0"
 kind = "decoder"
-api = "0.1"
+api = "2.0"
 author = "Softaux"
 description = "Plays FLAC files."
 

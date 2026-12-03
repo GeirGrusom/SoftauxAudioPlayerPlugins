@@ -1,11 +1,38 @@
 [plugin]
-id = "org.softaux.stretcher.tempo"
+id = "org.softaux.dsp.tempo"
 name = "Tempo and pitch"
-version = "0.1.0"
-kind = "stretcher"
-api = "0.1"
+version = "2.0.0"
+kind = "dsp"
+api = "2.0"
 author = "Softaux"
 description = "Changes how fast music plays without changing its pitch, and its pitch without changing how fast it plays."
 
 [limits]
 memory_mib = 32
+
+[dsp]
+channels = "any"
+
+# The order of the parameters is the order the plugin is given their values
+# in.
+[[param]]
+id = "tempo"
+name = "Tempo"
+type = "float"
+min = 0.5
+max = 2.0
+default = 1.0
+unit = "×"
+scale = "log"
+step = 0.01
+
+[[param]]
+id = "pitch"
+name = "Pitch"
+type = "float"
+min = -12.0
+max = 12.0
+default = 0.0
+unit = "semitones"
+scale = "linear"
+step = 0.1

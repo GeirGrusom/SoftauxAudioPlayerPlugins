@@ -70,6 +70,7 @@ fn prepared(channels: u32, params: &[ParamValue]) -> DspInstance {
             sample_rate: RATE,
             channels,
             max_block_frames: BLOCK as u32,
+            max_output_frames: BLOCK as u32,
         },
         params,
         DspTimeLimits::default(),

@@ -7,10 +7,15 @@ build plugins.
 
 | Plugin | State |
 | --- | --- |
-| FLAC decoder | Decodes, seeks to an exact sample, reads tags and cover art, and plays through damage. Released as `flac-decoder-v0.1.0` |
-| Equalizer | A DSP effect: a graphic equalizer of ten bands an octave apart and a pre-amplifier, with ten presets. Released as `equalizer-v0.1.0` |
-| Spectrum analyser | A visualizer: how loud the music is at each pitch, as bars, a line, a heat map or a turning grid of points, by its one setting. Released as `spectrum-analyser-v0.1.0` |
-| Tempo and pitch | Changes the tempo of what plays without changing its pitch, and its pitch without changing its tempo. A phase vocoder. Not released yet |
+| FLAC decoder | Decodes, seeks to an exact sample, reads tags and cover art, and plays through damage. Released as `flac-decoder-v2.0.0` |
+| Equalizer | A DSP effect: a graphic equalizer of ten bands an octave apart and a pre-amplifier, with ten presets. Released as `equalizer-v2.0.0` |
+| Spectrum analyser | A visualizer: how loud the music is at each pitch, as bars, a line, a heat map or a turning grid of points, by its one setting. Released as `spectrum-analyser-v2.0.0` |
+| Tempo and pitch | A DSP effect: changes the tempo of what plays without changing its pitch, and its pitch without changing its tempo. A phase vocoder. Released as `tempo-and-pitch-v2.0.0` |
+
+Version 2.0.0 of every plugin is for version 2.0 of the player's plugin
+interface, in which an effect says how many frames it read of those it was
+given. The releases before it, 0.1.0, are for interface 0.1 and are not
+loaded by a player of version 2.
 
 Everything is licensed under GPL-3.0-only, like the player. See `LICENSE`.
 
@@ -24,11 +29,11 @@ Everything is licensed under GPL-3.0-only, like the player. See `LICENSE`.
 | `tools/pack/` | `softaux-pack`: makes a built plugin module into a component and writes its package |
 | `equalizer/filters/` | `softaux-equalizer-filters`: the equalizer's ten peaking filters and pre-amplifier, with settings that are approached without a click. A plain Rust library with no dependencies |
 | `equalizer/plugin/` | The equalizer plugin: the DSP contract over the library, its `manifest.toml`, and its presets in `presets/` |
-| `support/dsp/` | `softaux-dsp-support`: what a DSP plugin needs so as not to allocate while it processes, the block arena. The one crate here with `unsafe` code outside the generated bindings; its tests run under Miri in CI |
+| `support/dsp/` | `softaux-dsp-support`: what a DSP plugin needs so as not to allocate while it processes, the block arena. The one crate here with `unsafe` code outside the generated bindings and one test's allocator (`tempo/vocoder/tests/allocation.rs`, which counts requests); both run under Miri in CI |
 | `spectrum/levels/` | `softaux-spectrum-levels`: from a magnitude spectrum to levels by pitch that rise at once and fall steadily. A plain Rust library with no dependencies |
 | `spectrum/plugin/` | The spectrum analyser plugin: the visualizer contract over the library, its one shader, and its `manifest.toml` |
-| `tempo/plugin/` | The tempo and pitch plugin: the stretcher contract over the library, and its `manifest.toml`. Built with WebAssembly's vector instructions (`simd128`), by `ci/pack-plugin.sh` and by the tests alike |
-| `tempo/vocoder/` | `softaux-tempo-vocoder`: a phase vocoder with its own Fourier transform, which lengthens or shortens audio and reads it back at another speed. A plain Rust library with no dependencies |
+| `tempo/plugin/` | The tempo and pitch plugin: the DSP contract over the library, and its `manifest.toml`. An effect like the equalizer, with the tempo and the pitch as its parameters; it gives back more or fewer frames than it reads. Built with WebAssembly's vector instructions (`simd128`), by `ci/pack-plugin.sh` and by the tests alike |
+| `tempo/vocoder/` | `softaux-tempo-vocoder`: a phase vocoder with its own Fourier transform, which lengthens or shortens audio and reads it back at another speed. Everything it needs is set aside when it is made, and it allocates nothing while it processes. A plain Rust library with no dependencies |
 | `tests/` | Tests that load the built plugin packages through the player's Plugin Host and Visualization Host |
 | `ci/` | Scripts for the interface copy and the test files |
 
@@ -69,7 +74,7 @@ To make a package from the built module:
 cargo run -p softaux-pack -- \
     target/wasm32-unknown-unknown/release/softaux_flac_plugin.wasm \
     flac/plugin/manifest.toml \
-    flac-decoder-0.1.0.softaux-plugin
+    flac-decoder-2.0.0.softaux-plugin
 ```
 
 ### The FLAC test files
@@ -130,12 +135,12 @@ A release is made by pushing a tag that names the plugin and its version,
 `<name>-v<version>`:
 
 ```sh
-git tag flac-decoder-v0.1.0
-git push origin flac-decoder-v0.1.0
+git tag flac-decoder-v2.0.0
+git push origin flac-decoder-v2.0.0
 ```
 
 The Release workflow then builds and packs the plugin, runs the tests, and
-creates a release holding `flac-decoder-0.1.0.softaux-plugin` and its
+creates a release holding `flac-decoder-2.0.0.softaux-plugin` and its
 SHA-256. It fails if the version in the tag is not the version in the
 plugin's `manifest.toml`. The player's build downloads the package of the
 release its repository names and checks it against the SHA-256 recorded

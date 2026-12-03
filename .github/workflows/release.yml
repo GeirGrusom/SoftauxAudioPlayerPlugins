@@ -1,7 +1,7 @@
 name: Release
 
 # Makes a release of one plugin when a tag naming it is pushed, such as
-# flac-decoder-v0.1.0. The release holds the plugin package and its SHA-256,
+# flac-decoder-v2.0.0. The release holds the plugin package and its SHA-256,
 # which is what the player's build downloads and checks. Nothing else starts
 # this workflow, and it changes nothing but the release it makes.
 on:

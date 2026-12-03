@@ -2432,7 +2432,7 @@ dependencies = [
 [[package]]
 name = "softaux-audio-engine"
 version = "0.1.0"
-source = "git+https://github.com/GeirGrusom/SoftauxAudioPlayer?rev=d810f6dc1d491482584eb28cdf0052e87c9a1d68#d810f6dc1d491482584eb28cdf0052e87c9a1d68"
+source = "git+https://github.com/GeirGrusom/SoftauxAudioPlayer?rev=478c9ddeeb1489468fac74d48e915aa36c35b7bb#478c9ddeeb1489468fac74d48e915aa36c35b7bb"
 dependencies = [
  "rtrb",
  "rubato",
@@ -2444,15 +2444,15 @@ dependencies = [
 
 [[package]]
 name = "softaux-dsp-support"
-version = "0.1.0"
+version = "2.0.0"
 
 [[package]]
 name = "softaux-equalizer-filters"
-version = "0.1.0"
+version = "2.0.0"
 
 [[package]]
 name = "softaux-equalizer-plugin"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "softaux-dsp-support",
  "softaux-equalizer-filters",
@@ -2461,14 +2461,14 @@ dependencies = [
 
 [[package]]
 name = "softaux-flac"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "md-5",
 ]
 
 [[package]]
 name = "softaux-flac-plugin"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "softaux-flac",
  "wit-bindgen",
@@ -2476,7 +2476,7 @@ dependencies = [
 
 [[package]]
 name = "softaux-pack"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "wit-component 0.263.0",
  "zip",
@@ -2485,7 +2485,7 @@ dependencies = [
 [[package]]
 name = "softaux-platform"
 version = "0.1.0"
-source = "git+https://github.com/GeirGrusom/SoftauxAudioPlayer?rev=d810f6dc1d491482584eb28cdf0052e87c9a1d68#d810f6dc1d491482584eb28cdf0052e87c9a1d68"
+source = "git+https://github.com/GeirGrusom/SoftauxAudioPlayer?rev=478c9ddeeb1489468fac74d48e915aa36c35b7bb#478c9ddeeb1489468fac74d48e915aa36c35b7bb"
 dependencies = [
  "audio_thread_priority",
  "cpal",
@@ -2496,7 +2496,7 @@ dependencies = [
 [[package]]
 name = "softaux-plugin-host"
 version = "0.1.0"
-source = "git+https://github.com/GeirGrusom/SoftauxAudioPlayer?rev=d810f6dc1d491482584eb28cdf0052e87c9a1d68#d810f6dc1d491482584eb28cdf0052e87c9a1d68"
+source = "git+https://github.com/GeirGrusom/SoftauxAudioPlayer?rev=478c9ddeeb1489468fac74d48e915aa36c35b7bb#478c9ddeeb1489468fac74d48e915aa36c35b7bb"
 dependencies = [
  "semver",
  "serde",
@@ -2523,11 +2523,11 @@ dependencies = [
 
 [[package]]
 name = "softaux-spectrum-levels"
-version = "0.1.0"
+version = "2.0.0"
 
 [[package]]
 name = "softaux-spectrum-plugin"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "softaux-spectrum-levels",
  "wit-bindgen",
@@ -2535,20 +2535,21 @@ dependencies = [
 
 [[package]]
 name = "softaux-tempo-plugin"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
+ "softaux-dsp-support",
  "softaux-tempo-vocoder",
  "wit-bindgen",
 ]
 
 [[package]]
 name = "softaux-tempo-vocoder"
-version = "0.1.0"
+version = "2.0.0"
 
 [[package]]
 name = "softaux-visualization-host"
 version = "0.1.0"
-source = "git+https://github.com/GeirGrusom/SoftauxAudioPlayer?rev=d810f6dc1d491482584eb28cdf0052e87c9a1d68#d810f6dc1d491482584eb28cdf0052e87c9a1d68"
+source = "git+https://github.com/GeirGrusom/SoftauxAudioPlayer?rev=478c9ddeeb1489468fac74d48e915aa36c35b7bb#478c9ddeeb1489468fac74d48e915aa36c35b7bb"
 dependencies = [
  "pollster",
  "softaux-audio-engine",
