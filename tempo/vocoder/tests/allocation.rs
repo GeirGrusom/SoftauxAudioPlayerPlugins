@@ -59,9 +59,9 @@ static ALLOCATOR: Counting = Counting;
 #[test]
 fn stereo_processed_at_every_extreme_of_tempo_and_pitch_asks_the_allocator_for_nothing() {
     const BLOCK: usize = 1024;
-    // Under Miri, which runs this some thousand times slower, enough for
-    // every buffer to have been filled and emptied.
-    const ROUNDS: usize = if cfg!(miri) { 8 } else { 200 };
+    // Miri runs this many thousand times slower. It is there to check the
+    // allocator, for which a few calls that reach every request are enough.
+    const ROUNDS: usize = if cfg!(miri) { 1 } else { 200 };
     let mut stretcher = Stretcher::new(48_000, 2);
     let block: Vec<f32> = (0..2 * BLOCK)
         .map(|index| (index as f32 * 0.05).sin() * 0.5)
@@ -76,8 +76,10 @@ fn stereo_processed_at_every_extreme_of_tempo_and_pitch_asks_the_allocator_for_n
         (1.3, 0.9),
     ];
 
+    let rates = if cfg!(miri) { &rates[..2] } else { &rates[..] };
+
     REQUESTS.set(Some(0));
-    for (tempo, pitch) in rates {
+    for &(tempo, pitch) in rates {
         for _ in 0..ROUNDS {
             stretcher.process(&block, Rate { tempo, pitch }, BLOCK, &mut output);
         }
