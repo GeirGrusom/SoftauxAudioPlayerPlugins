@@ -1,7 +1,7 @@
 [package]
 name = "softaux-tempo-vocoder"
 description = "A phase vocoder: changes the tempo of audio without changing its pitch, and its pitch without changing its tempo"
-version = "0.1.0"
+version = "2.0.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

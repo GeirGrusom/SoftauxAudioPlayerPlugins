@@ -1,7 +1,7 @@
 [package]
 name = "softaux-tempo-plugin"
 description = "The tempo and pitch plugin for the Softaux Audio Player: tempo and pitch, set separately"
-version = "0.1.0"
+version = "2.0.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -12,6 +12,7 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
+softaux-dsp-support.workspace = true
 softaux-tempo-vocoder.workspace = true
 wit-bindgen.workspace = true
 

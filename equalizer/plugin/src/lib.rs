@@ -15,7 +15,7 @@
 
 use std::cell::RefCell;
 
-use bindings::exports::softaux::plugin::dsp::{Guest, StreamConfig, StreamInfo};
+use bindings::exports::softaux::plugin::dsp::{Guest, Processed, StreamConfig, StreamInfo};
 use bindings::softaux::plugin::types::{ParamChange, ParamValue, PluginError};
 use softaux_equalizer_filters::{BANDS, Equalizer, Settings, TAIL_SECONDS};
 
@@ -94,7 +94,8 @@ impl Guest for Plugin {
         })
     }
 
-    fn process(mut samples: Vec<f32>, mut changes: Vec<ParamChange>) -> Vec<f32> {
+    fn process(mut samples: Vec<f32>, mut changes: Vec<ParamChange>) -> Processed {
+        let mut frames_read = 0;
         EQUALIZER.with_borrow_mut(|equalizer| {
             let Some(equalizer) = equalizer else { return };
             let channels = equalizer.channels();
@@ -102,6 +103,7 @@ impl Guest for Plugin {
                 return;
             }
             let frames = samples.len() / channels;
+            frames_read = frames as u32;
             // Each change holds from its frame: the block is filtered up to
             // there with the settings before it. Sorting in place needs no
             // memory.
@@ -115,8 +117,12 @@ impl Guest for Plugin {
             }
             equalizer.process(&mut samples, frames, done..frames);
         });
-        // The block the host wrote into the arena is returned in place.
-        samples
+        // The block the host wrote into the arena is returned in place: as
+        // many frames as were given, all of them read.
+        Processed {
+            samples,
+            frames_read,
+        }
     }
 
     fn reset() {

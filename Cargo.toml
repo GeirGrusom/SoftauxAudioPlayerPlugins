@@ -45,8 +45,8 @@ softaux-tempo-vocoder = { path = "tempo/vocoder" }
 # The player's Plugin Host, which the tests load the plugins through, at the
 # commit the interface copy was taken from: keep `rev` the same as
 # wit/PLAYER_COMMIT. Wasmtime is the version that commit pins.
-softaux-plugin-host = { git = "https://github.com/GeirGrusom/SoftauxAudioPlayer", rev = "d810f6dc1d491482584eb28cdf0052e87c9a1d68" }
-softaux-visualization-host = { git = "https://github.com/GeirGrusom/SoftauxAudioPlayer", rev = "d810f6dc1d491482584eb28cdf0052e87c9a1d68" }
+softaux-plugin-host = { git = "https://github.com/GeirGrusom/SoftauxAudioPlayer", rev = "478c9ddeeb1489468fac74d48e915aa36c35b7bb" }
+softaux-visualization-host = { git = "https://github.com/GeirGrusom/SoftauxAudioPlayer", rev = "478c9ddeeb1489468fac74d48e915aa36c35b7bb" }
 wasmtime = { version = "=51.0.0", default-features = false }
 # For the tests that draw: a GPU device to hand the Visualization Host, of
 # the version the player pins.

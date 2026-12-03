@@ -34,15 +34,15 @@
 
 pub mod fft;
 
-use std::collections::VecDeque;
 use std::f64::consts::PI;
 
 use fft::Fft;
 
 /// The slowest and the fastest tempo, and the lowest and the highest pitch,
-/// that are acted on. A value outside is brought inside.
-pub const MIN_RATE: f64 = 0.25;
-pub const MAX_RATE: f64 = 4.0;
+/// that are acted on. A value outside is brought inside. The buffers are
+/// sized for these: see [`Stretcher::new`].
+pub const MIN_RATE: f64 = 0.5;
+pub const MAX_RATE: f64 = 2.0;
 
 /// How many windows overlap at any point of the output.
 const OVERLAP: usize = 4;
@@ -51,6 +51,10 @@ const OVERLAP: usize = 4;
 /// the first window that is centred on the start of the input has its
 /// centre, and with every window that overlaps it there.
 const SKIPPED_HOPS: u64 = 1 + OVERLAP as u64 / 2;
+
+/// The most samples the reading kernel takes to each side: those of the
+/// highest pitch.
+const MAX_REACH: usize = (KERNEL_CROSSINGS * MAX_RATE) as usize;
 
 /// How much a Hann window squared adds up to, laid down [`OVERLAP`] to a
 /// window: what the output is divided by.
@@ -92,72 +96,66 @@ impl Rate {
     }
 }
 
-/// What a call returns.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Stretched {
-    /// The frames that are ready, channel after channel.
-    pub samples: Vec<f32>,
-    /// Where in the input the first of them is from, in frames of input
-    /// since the stretcher was made or last reset. With no frames, where
-    /// the next one will be from.
-    pub position: f64,
-}
-
-/// A stretch of the lengthened audio and where in the input it is from.
-#[derive(Debug, Clone, Copy)]
-struct Segment {
-    /// The index of its first frame in the lengthened audio.
-    start: u64,
-    /// Where in the input that frame is from.
-    position: f64,
-    /// Frames of input to a frame of lengthened audio.
-    slope: f64,
-}
-
-/// The kernel the lengthened audio is read back with, for one pitch.
+/// The kernel the lengthened audio is read back with, for one pitch at a
+/// time. It is made with room for the highest pitch, so that going to
+/// another pitch allocates nothing.
 #[derive(Debug, Clone)]
 struct Kernel {
-    pitch: f64,
+    /// The pitch the weights are for; none before the first.
+    pitch: Option<f64>,
     /// Samples taken to each side of the place read.
     reach: usize,
     /// For each position between two samples, and one more for the next
     /// sample itself: the weight of each sample taken.
     weights: Vec<f32>,
+    /// Working space: the weights of one position before they are made to
+    /// add up to 1.
+    row: Vec<f64>,
 }
 
 impl Kernel {
-    /// A windowed sinc that passes what the output can hold: everything
-    /// when the pitch is lowered, and less the more it is raised, since
-    /// reading faster would otherwise fold the top of the spectrum back.
-    fn new(pitch: f64) -> Self {
+    fn with_room() -> Self {
+        Self {
+            pitch: None,
+            reach: 0,
+            weights: Vec::with_capacity((KERNEL_PHASES + 1) * 2 * MAX_REACH),
+            row: Vec::with_capacity(2 * MAX_REACH),
+        }
+    }
+
+    /// Makes the kernel that of `pitch`: a windowed sinc that passes what
+    /// the output can hold. That is everything when the pitch is lowered,
+    /// and less the more it is raised, since reading faster would otherwise
+    /// fold the top of the spectrum back.
+    fn set(&mut self, pitch: f64) {
+        if self.pitch == Some(pitch) {
+            return;
+        }
         let cutoff = (1.0 / pitch).min(1.0);
-        let reach = (KERNEL_CROSSINGS / cutoff).ceil() as usize;
+        let reach = ((KERNEL_CROSSINGS / cutoff).ceil() as usize).min(MAX_REACH);
         let taps = 2 * reach;
-        let mut weights = Vec::with_capacity((KERNEL_PHASES + 1) * taps);
+        self.weights.clear();
         for phase in 0..=KERNEL_PHASES {
             let between = phase as f64 / KERNEL_PHASES as f64;
-            let row: Vec<f64> = (0..taps)
-                .map(|tap| {
-                    // The sample `tap - reach + 1` places from the one
-                    // before the place read.
-                    let distance = tap as f64 - reach as f64 + 1.0 - between;
-                    let sinc = if distance == 0.0 {
-                        1.0
-                    } else {
-                        (PI * cutoff * distance).sin() / (PI * cutoff * distance)
-                    };
-                    cutoff * sinc * kaiser(distance / reach as f64)
-                })
-                .collect();
+            self.row.clear();
+            self.row.extend((0..taps).map(|tap| {
+                // The sample `tap - reach + 1` places from the one before
+                // the place read.
+                let distance = tap as f64 - reach as f64 + 1.0 - between;
+                let sinc = if distance == 0.0 {
+                    1.0
+                } else {
+                    (PI * cutoff * distance).sin() / (PI * cutoff * distance)
+                };
+                cutoff * sinc * kaiser(distance / reach as f64)
+            }));
             // Every position weighs a constant signal the same.
-            let sum: f64 = row.iter().sum();
-            weights.extend(row.iter().map(|weight| (weight / sum) as f32));
+            let sum: f64 = self.row.iter().sum();
+            self.weights
+                .extend(self.row.iter().map(|weight| (weight / sum) as f32));
         }
-        Self {
-            pitch,
-            reach,
-            weights,
-        }
+        self.pitch = Some(pitch);
+        self.reach = reach;
     }
 
     fn taps(&self) -> usize {
@@ -205,6 +203,9 @@ fn wrapped(angle: f64) -> f64 {
 }
 
 /// A stretcher for one stream of audio.
+///
+/// Everything it needs is allocated when it is made. Processing allocates
+/// nothing.
 pub struct Stretcher {
     channels: usize,
     /// The length of a window, and the spacing they are laid down at.
@@ -215,20 +216,17 @@ pub struct Stretcher {
 
     /// The input not yet done with, for each channel, and the index in the
     /// stream of the first frame held. The stream begins with silence that
-    /// is not part of the input: see `lead`.
+    /// is not part of the input: see `begin`.
     input: Vec<Vec<f32>>,
     input_base: u64,
-    /// The silence the stream begins with, in frames; none until the first
-    /// input arrives.
-    lead: Option<f64>,
+    /// The first input has arrived, and the silence before it is in place.
+    begun: bool,
     /// Where in the stream the next window is cut, and where the one
     /// before it was.
     cut_at: f64,
     cut_before: Option<u64>,
     /// How many windows have been cut.
     windows: u64,
-    /// Frames of input given.
-    given: u64,
 
     /// The spectrum of the window before, for each channel: real and
     /// imaginary parts of the bins up to half the sampling rate.
@@ -242,20 +240,13 @@ pub struct Stretcher {
     peaks: Vec<usize>,
     spectra: Vec<(Vec<f32>, Vec<f32>)>,
 
-    /// The lengthened audio not yet read back, for each channel, the index
-    /// of the first frame held, and where in the input each stretch of it
-    /// is from.
+    /// The lengthened audio not yet read back, for each channel, and the
+    /// index of the first frame held.
     long: Vec<Vec<f32>>,
     long_base: u64,
-    segments: VecDeque<Segment>,
-    /// Where the lengthened audio ends for good, once no more input comes.
-    long_end: Option<f64>,
     /// Where in the lengthened audio the next frame of output is read.
     read_at: f64,
-    kernel: Option<Kernel>,
-
-    /// The position given with the last frames returned.
-    last_position: f64,
+    kernel: Kernel,
 }
 
 impl Stretcher {
@@ -269,11 +260,19 @@ impl Stretcher {
             50_001..=100_000 => 4096,
             _ => 8192,
         };
+        let hop = window_frames / OVERLAP;
         let bins = window_frames / 2 + 1;
+        // The windows are cut a window apart at most, which is the fastest
+        // tempo at the lowest pitch, so no more input is held than a window
+        // and what lies before the next. A window is cut only when the
+        // audio held is too little to read from, so no more of that is held
+        // than a hop and what the kernel takes.
+        let input_room = 3 * window_frames;
+        let long_room = hop + 2 * MAX_REACH + 2;
         Self {
             channels,
             window_frames,
-            hop: window_frames / OVERLAP,
+            hop,
             // A Hann window that goes on into the next one without a seam.
             window: (0..window_frames)
                 .map(|index| {
@@ -281,46 +280,62 @@ impl Stretcher {
                 })
                 .collect(),
             fft: Fft::new(window_frames),
-            input: vec![Vec::new(); channels],
+            // One by one: a copy of an empty buffer has no room.
+            input: (0..channels)
+                .map(|_| Vec::with_capacity(input_room))
+                .collect(),
             input_base: 0,
-            lead: None,
+            begun: false,
             cut_at: 0.0,
             cut_before: None,
             windows: 0,
-            given: 0,
             before: vec![(vec![0.0; bins], vec![0.0; bins]); channels],
             turn: vec![0.0; bins],
             laid: vec![vec![0.0; window_frames]; channels],
             power: vec![0.0; bins],
-            peaks: Vec::new(),
+            peaks: Vec::with_capacity(bins),
             spectra: vec![(vec![0.0; window_frames], vec![0.0; window_frames]); channels],
-            long: vec![Vec::new(); channels],
+            // One by one: a copy of an empty buffer has no room.
+            long: (0..channels)
+                .map(|_| Vec::with_capacity(long_room))
+                .collect(),
             long_base: 0,
-            segments: VecDeque::new(),
-            long_end: None,
             read_at: 0.0,
-            kernel: None,
-            last_position: 0.0,
+            kernel: Kernel::with_room(),
         }
     }
 
-    /// The length of a window, in frames. A position given with a block is
-    /// right to well within this.
+    /// The length of a window, in frames.
     pub fn window_frames(&self) -> usize {
         self.window_frames
     }
 
-    /// Forgets everything taken in. The next input is counted from 0.
+    /// How many frames more it has read than it has written for, with
+    /// tempo and pitch unchanged: the output is the input from this many
+    /// frames before the last one read.
+    pub fn latency_frames(&self) -> usize {
+        self.window_frames / 2 + self.hop
+    }
+
+    /// How many frames of silence after the input, beyond
+    /// [`Self::latency_frames`], bring out the last of it at any tempo and
+    /// pitch. With the windows cut furthest apart, a window apart, the
+    /// last frame is through once the window two after the one centred on
+    /// it is cut.
+    pub fn tail_frames(&self) -> usize {
+        2 * self.window_frames + 2 * MAX_REACH
+    }
+
+    /// Forgets everything taken in.
     pub fn reset(&mut self) {
         for channel in &mut self.input {
             channel.clear();
         }
         self.input_base = 0;
-        self.lead = None;
+        self.begun = false;
         self.cut_at = 0.0;
         self.cut_before = None;
         self.windows = 0;
-        self.given = 0;
         self.turn.fill(0.0);
         for laid in &mut self.laid {
             laid.fill(0.0);
@@ -329,84 +344,58 @@ impl Stretcher {
             channel.clear();
         }
         self.long_base = 0;
-        self.segments.clear();
-        self.long_end = None;
         self.read_at = 0.0;
-        self.last_position = 0.0;
     }
 
-    /// Takes a block of input, channel after channel, and returns the
-    /// output that is ready.
-    pub fn process(&mut self, samples: &[f32], rate: Rate) -> Stretched {
+    /// Makes up to `room` frames of output from `block`, which holds its
+    /// frames channel after channel, and returns how many frames of the
+    /// block it read, counted from its start. `output` is left holding the
+    /// frames made, channel after channel; it must have room for `room`
+    /// frames of every channel if nothing is to be allocated.
+    ///
+    /// It reads no more of the block than the output it makes takes, so
+    /// what it has read and not yet written for stays as little as it can
+    /// be.
+    pub fn process(
+        &mut self,
+        block: &[f32],
+        rate: Rate,
+        room: usize,
+        output: &mut Vec<f32>,
+    ) -> usize {
         let rate = rate.fitted();
-        let frames = samples.len() / self.channels;
-        self.begin(rate);
-        for (channel, held) in self.input.iter_mut().enumerate() {
-            held.extend_from_slice(&samples[channel * frames..][..frames]);
-        }
-        self.given += frames as u64;
-        self.cut_windows(rate);
-        self.read_back(rate)
-    }
-
-    /// Returns the output still held back, when no more input is coming:
-    /// all of it, so that the next call returns none. The stretcher is as
-    /// after a reset afterwards.
-    pub fn drain(&mut self, rate: Rate) -> Stretched {
-        let rate = rate.fitted();
-        if self.lead.is_none() {
-            return Stretched {
-                samples: Vec::new(),
-                position: self.last_position,
-            };
-        }
-        // Silence after the input brings its last frames through every
-        // window that takes part in them.
-        let given = self.given as f64;
-        let reaches_the_end = |segments: &VecDeque<Segment>, hop: usize| {
-            segments
-                .back()
-                .is_some_and(|last| last.position + hop as f64 * last.slope >= given)
-        };
-        // At the slowest rate the windows are cut closest together: this
-        // many are enough for a window's length of input at any rate.
-        let most = 8 * OVERLAP * (MAX_RATE / MIN_RATE) as usize;
-        for _ in 0..most {
-            if reaches_the_end(&self.segments, self.hop) {
+        let frames = block.len() / self.channels;
+        // Each channel is written where it would lie were all the room
+        // taken, and moved up afterwards.
+        output.clear();
+        output.resize(room * self.channels, 0.0);
+        let (mut read, mut written) = (0, 0);
+        loop {
+            written += self.read_back(rate, output, room, written);
+            if written == room {
                 break;
             }
-            for held in &mut self.input {
-                held.resize(held.len() + self.window_frames, 0.0);
+            // More of the lengthened audio is needed: from the input held,
+            // or else from more input.
+            if self.cut_window(rate) {
+                continue;
             }
-            self.cut_windows(rate);
+            if read == frames {
+                break;
+            }
+            read += self.take(block, frames, read, rate);
         }
-        // The lengthened audio ends where the input does.
-        let end = self
-            .segments
-            .iter()
-            .rev()
-            .find(|segment| segment.position <= given)
-            .map_or(0.0, |segment| {
-                segment.start as f64 + (given - segment.position) / segment.slope
-            });
-        self.long_end = Some(end);
-        let stretched = self.read_back(rate);
-        let position = stretched.position;
-        self.reset();
-        self.last_position = position;
-        Stretched {
-            samples: stretched.samples,
-            position,
+        for channel in 1..self.channels {
+            output.copy_within(channel * room..channel * room + written, channel * written);
         }
+        output.truncate(written * self.channels);
+        read
     }
 
     /// Starts the stream, at the first input: with silence before it, so
     /// that the window centred on the start of the input is not the first.
     /// The windows before it are what makes the start as loud as the rest.
     fn begin(&mut self, rate: Rate) {
-        if self.lead.is_some() {
-            return;
-        }
         let spacing = self.spacing(rate);
         let lead = self.window_frames as f64 / 2.0 + spacing;
         for held in &mut self.input {
@@ -415,7 +404,7 @@ impl Stretcher {
         // The windows are cut from where the silence would begin if it
         // were not a whole number of frames.
         self.cut_at = lead.ceil() - lead;
-        self.lead = Some(lead.ceil());
+        self.begun = true;
     }
 
     /// How far apart the windows are cut from the input: closer than they
@@ -424,55 +413,72 @@ impl Stretcher {
         self.hop as f64 * rate.tempo / rate.pitch
     }
 
-    /// Cuts every window the input held is enough for, turns it, and lays
-    /// it down.
-    fn cut_windows(&mut self, rate: Rate) {
+    /// Where the next window starts in the input held, in frames from the
+    /// first one held.
+    fn next_window(&self) -> usize {
+        (self.cut_at.floor() as u64 - self.input_base) as usize
+    }
+
+    /// Takes as much of the block, from frame `read` of its `frames`, as
+    /// the next window is short of, and returns how many frames that was.
+    fn take(&mut self, block: &[f32], frames: usize, read: usize, rate: Rate) -> usize {
+        if !self.begun {
+            self.begin(rate);
+        }
+        let short = (self.next_window() + self.window_frames).saturating_sub(self.input[0].len());
+        let taken = short.min(frames - read);
+        for (channel, held) in self.input.iter_mut().enumerate() {
+            held.extend_from_slice(&block[channel * frames + read..][..taken]);
+        }
+        taken
+    }
+
+    /// Cuts the next window, turns it, and lays it down, when the input
+    /// held is enough for it. Says whether it was.
+    fn cut_window(&mut self, rate: Rate) -> bool {
         let spacing = self.spacing(rate);
         let window_frames = self.window_frames;
-        loop {
-            let start = self.cut_at.floor() as u64;
-            let offset = (start - self.input_base) as usize;
-            if offset + window_frames > self.input[0].len() {
-                break;
+        let offset = self.next_window();
+        if !self.begun || offset + window_frames > self.input[0].len() {
+            return false;
+        }
+        let start = self.input_base + offset as u64;
+        for channel in 0..self.channels {
+            let (re, im) = &mut self.spectra[channel];
+            for (index, value) in re.iter_mut().enumerate() {
+                *value = self.input[channel][offset + index] * self.window[index];
             }
-            for channel in 0..self.channels {
-                let (re, im) = &mut self.spectra[channel];
-                for (index, value) in re.iter_mut().enumerate() {
-                    *value = self.input[channel][offset + index] * self.window[index];
-                }
-                im.fill(0.0);
-                self.fft.forward(re, im);
+            im.fill(0.0);
+            self.fft.forward(re, im);
+        }
+        let moved = self.cut_before.map(|before| start - before);
+        self.turn_phases(moved);
+        for channel in 0..self.channels {
+            let bins = window_frames / 2 + 1;
+            let (re, im) = &mut self.spectra[channel];
+            // The upper half mirrors the lower, as it does for a signal
+            // that is real.
+            for bin in 1..bins - 1 {
+                re[window_frames - bin] = re[bin];
+                im[window_frames - bin] = -im[bin];
             }
-            let moved = self.cut_before.map(|before| start - before);
-            self.turn_phases(moved);
-            for channel in 0..self.channels {
-                let bins = window_frames / 2 + 1;
-                let (re, im) = &mut self.spectra[channel];
-                // The upper half mirrors the lower, as it does for a
-                // signal that is real.
-                for bin in 1..bins - 1 {
-                    re[window_frames - bin] = re[bin];
-                    im[window_frames - bin] = -im[bin];
-                }
-                self.fft.inverse(re, im);
-                for (index, laid) in self.laid[channel].iter_mut().enumerate() {
-                    *laid += re[index] * self.window[index] / WINDOW_SUM;
-                }
-            }
-            self.give_up_a_hop(spacing);
-
-            self.cut_before = Some(start);
-            self.cut_at += spacing;
-            self.windows += 1;
-            // What lies before the next window is done with.
-            let done = (self.cut_at.floor() as u64 - self.input_base) as usize;
-            if done >= window_frames {
-                for held in &mut self.input {
-                    held.drain(..done);
-                }
-                self.input_base += done as u64;
+            self.fft.inverse(re, im);
+            for (index, laid) in self.laid[channel].iter_mut().enumerate() {
+                *laid += re[index] * self.window[index] / WINDOW_SUM;
             }
         }
+        self.give_up_a_hop();
+
+        self.cut_before = Some(start);
+        self.cut_at += spacing;
+        self.windows += 1;
+        // What lies before the next window is done with.
+        let done = self.next_window().min(self.input[0].len());
+        for held in &mut self.input {
+            held.drain(..done);
+        }
+        self.input_base += done as u64;
+        true
     }
 
     /// Turns the phases of the window just cut by what laying it down at
@@ -563,20 +569,10 @@ impl Stretcher {
     }
 
     /// Takes the frames no later window will add to, a hop of them, into
-    /// the lengthened audio, with where in the input they are from.
-    fn give_up_a_hop(&mut self, spacing: f64) {
+    /// the lengthened audio.
+    fn give_up_a_hop(&mut self) {
         let hop = self.hop;
         if self.windows >= SKIPPED_HOPS {
-            let slope = spacing / hop as f64;
-            // The window's centre is at its centre in the input. The
-            // frames given up now lie half a window before it.
-            let centre =
-                self.cut_at + self.window_frames as f64 / 2.0 - self.lead.unwrap_or_default();
-            self.segments.push_back(Segment {
-                start: (self.windows - SKIPPED_HOPS) * hop as u64,
-                position: centre - self.window_frames as f64 / 2.0 * slope,
-                slope,
-            });
             for (long, laid) in self.long.iter_mut().zip(&self.laid) {
                 long.extend_from_slice(&laid[..hop]);
             }
@@ -588,66 +584,43 @@ impl Stretcher {
         }
     }
 
-    /// Where in the input a place in the lengthened audio is from.
-    fn position_of(&self, place: f64) -> f64 {
-        let segment = self
-            .segments
-            .iter()
-            .rev()
-            .find(|segment| segment.start as f64 <= place)
-            .or(self.segments.front());
-        segment.map_or(0.0, |segment| {
-            segment.position + (place - segment.start as f64) * segment.slope
-        })
-    }
-
-    /// Reads the lengthened audio back at the pitch, as far as it goes, and
-    /// returns what that gives.
-    fn read_back(&mut self, rate: Rate) -> Stretched {
+    /// Reads the lengthened audio back at the pitch, as far as it goes and
+    /// the room does, and returns how many frames that gave. They are
+    /// written from frame `written` of each channel, which lies `room`
+    /// frames after the one before it in `output`.
+    fn read_back(&mut self, rate: Rate, output: &mut [f32], room: usize, written: usize) -> usize {
         let held = self.long_base + self.long[0].len() as u64;
         let unchanged = rate.pitch == 1.0;
-        if !unchanged
-            && self
-                .kernel
-                .as_ref()
-                .is_none_or(|kernel| kernel.pitch != rate.pitch)
-        {
-            self.kernel = Some(Kernel::new(rate.pitch));
+        if !unchanged {
+            self.kernel.set(rate.pitch);
         }
-        let reach = if unchanged {
-            0
-        } else {
-            self.kernel.as_ref().map_or(0, |kernel| kernel.reach)
-        };
-        // A frame can be read when everything the kernel takes is there;
-        // once the audio has ended, what is beyond its end is silence.
-        let limit = match self.long_end {
-            Some(end) => end,
-            None => held as f64 - reach as f64,
-        };
+        let kernel = &self.kernel;
+        let reach = if unchanged { 0 } else { kernel.reach };
+        // A frame can be read when everything the kernel takes is there.
+        let limit = held as f64 - reach as f64;
 
-        let position = self.position_of(self.read_at);
-        let mut out: Vec<Vec<f32>> = vec![Vec::new(); self.channels];
-        while self.read_at < limit {
+        let mut made = 0;
+        while self.read_at < limit && written + made < room {
             let whole = self.read_at.floor();
             let index = whole as u64;
+            let frame = written + made;
             if unchanged {
                 if index >= held {
                     break;
                 }
-                for (out, long) in out.iter_mut().zip(&self.long) {
-                    out.push(long[(index - self.long_base) as usize]);
+                for (channel, long) in self.long.iter().enumerate() {
+                    output[channel * room + frame] = long[(index - self.long_base) as usize];
                 }
-            } else if let Some(kernel) = &self.kernel {
+            } else {
                 let (first, second, share) = kernel.rows(self.read_at - whole);
                 // The frame the first weight is for, counted from the
                 // first frame held.
                 let from = index as i64 + 1 - reach as i64 - self.long_base as i64;
-                for (out, long) in out.iter_mut().zip(&self.long) {
+                for (channel, long) in self.long.iter().enumerate() {
                     let taken = usize::try_from(from)
                         .ok()
                         .and_then(|from| long.get(from..from + kernel.taps()));
-                    let sum = match taken {
+                    output[channel * room + frame] = match taken {
                         // Nearly always: everything the kernel takes is
                         // held, and is gone through side by side with the
                         // weights.
@@ -657,8 +630,8 @@ impl Stretcher {
                                 sum + sample * (first + (second - first) * share)
                             },
                         ),
-                        // At the start and the end: silence before the
-                        // start and beyond what is held.
+                        // At the start, and after the pitch was raised:
+                        // silence before the first frame held.
                         None => (0..kernel.taps()).fold(0.0f32, |sum, tap| {
                             let sample = usize::try_from(from + tap as i64)
                                 .ok()
@@ -668,9 +641,9 @@ impl Stretcher {
                             sum + sample * (first[tap] + (second[tap] - first[tap]) * share)
                         }),
                     };
-                    out.push(sum);
                 }
             }
+            made += 1;
             self.read_at += rate.pitch;
         }
 
@@ -684,23 +657,6 @@ impl Stretcher {
             }
             self.long_base += done as u64;
         }
-        while self.segments.len() > 1
-            && self.segments[1].start <= keep_from.min(self.read_at.floor() as u64)
-        {
-            self.segments.pop_front();
-        }
-
-        // A position never goes backwards, and is inside the input given.
-        let position = position
-            .min(self.given as f64)
-            .max(self.last_position)
-            .max(0.0);
-        if !out[0].is_empty() {
-            self.last_position = position;
-        }
-        Stretched {
-            samples: out.concat(),
-            position,
-        }
+        made
     }
 }

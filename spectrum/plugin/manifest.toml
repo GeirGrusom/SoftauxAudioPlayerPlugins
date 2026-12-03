@@ -1,9 +1,9 @@
 [plugin]
 id = "org.softaux.visualizer.spectrum"
 name = "Spectrum analyser"
-version = "0.1.0"
+version = "2.0.0"
 kind = "visualizer"
-api = "0.1"
+api = "2.0"
 author = "Softaux"
 description = "Shows how loud the music is at each pitch, as bars, a line, a heat map or a turning grid of points."
 

@@ -1,5 +1,5 @@
-//! How fast the packaged FLAC plugin decodes, and the packaged tempo and pitch plugin
-//! stretches, inside the Plugin Host.
+//! How fast the packaged FLAC plugin decodes, and the packaged tempo and
+//! pitch plugin makes audio, inside the Plugin Host.
 //!
 //! Timing depends on the machine, so these are run on request:
 //!
@@ -11,17 +11,17 @@
 use std::fs::File;
 use std::io::Cursor;
 use std::path::PathBuf;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use softaux_plugin_host::decoder::{
     DecoderInstance, DecoderLimits, DecoderTimeLimits, OpenConfig, SourceHint,
 };
+use softaux_plugin_host::dsp::{DspInstance, DspTimeLimits, ParamValue, StreamConfig};
 use softaux_plugin_host::engine;
 use softaux_plugin_host::host_state::Assets;
 use softaux_plugin_host::manifest::PluginKind;
 use softaux_plugin_host::package::{PackageLimits, read_package};
 use softaux_plugin_host::sandbox::{InstanceConfig, PluginRuntime};
-use softaux_plugin_host::stretcher::{Rate, StretchConfig, StretcherInstance, StretcherTimeLimits};
 use softaux_plugin_tests::{FLAC_PACKAGE, TEMPO_PACKAGE};
 use wasmtime::component::Component;
 
@@ -118,32 +118,42 @@ fn high_resolution_stereo_decodes_at_fifty_times_real_time_or_better() {
     assert!(speed >= 50.0, "{speed:.0} times real time");
 }
 
-/// Stretches a minute of stereo at 48 kHz, in the blocks the player gives,
-/// and returns how many times faster than the audio plays that was.
-fn stretches_times_real_time(rate: Rate) -> f64 {
+/// What a run of the tempo and pitch plugin measured.
+struct Measured {
+    /// How many times faster than the audio plays it was made.
+    speed: f64,
+    /// The longest a single call took, as a share of the time the audio it
+    /// made, or took when it made none, lasts.
+    worst_call: f64,
+}
+
+/// Makes a minute of stereo at 48 kHz at this tempo and with the pitch
+/// raised by this many semitones, in the blocks the player gives.
+fn tempo_and_pitch(tempo: f32, semitones: f32) -> Measured {
     const SAMPLE_RATE: u32 = 48_000;
-    const BLOCK: usize = 4096;
+    const BLOCK: usize = 1024;
     const SECONDS: usize = 60;
 
     let package = read_package(Cursor::new(TEMPO_PACKAGE), &PackageLimits::default()).unwrap();
     let runtime = PluginRuntime::new(engine::new().unwrap()).unwrap();
     let component = Component::new(runtime.engine(), &package.component).unwrap();
-    let mut stretcher = StretcherInstance::prepare(
+    let mut instance = DspInstance::prepare(
         &runtime,
         &component,
         InstanceConfig {
-            kind: PluginKind::Stretcher,
+            kind: PluginKind::Dsp,
             plugin: None,
             memory_ceiling: package.manifest.memory_mib.unwrap() as usize * 1024 * 1024,
             assets: Assets::none(),
         },
-        StretchConfig {
+        StreamConfig {
             sample_rate: SAMPLE_RATE,
             channels: 2,
             max_block_frames: BLOCK as u32,
+            max_output_frames: BLOCK as u32,
         },
-        &[],
-        StretcherTimeLimits::default(),
+        &[ParamValue::Number(tempo), ParamValue::Number(semitones)],
+        DspTimeLimits::default(),
     )
     .unwrap();
     // A chord in one channel and another in the other: every block has
@@ -152,52 +162,67 @@ fn stretches_times_real_time(rate: Rate) -> f64 {
         (0.2 * (std::f64::consts::TAU * frequency * frame as f64 / f64::from(SAMPLE_RATE)).sin())
             as f32
     };
-    let block: Vec<f32> = (0..BLOCK)
-        .map(|frame| tone(220.0, frame) + tone(277.2, frame) + tone(329.6, frame))
-        .chain((0..BLOCK).map(|frame| tone(440.0, frame) + tone(659.3, frame)))
-        .collect();
-    let blocks = SECONDS * SAMPLE_RATE as usize / BLOCK;
+    let wanted = SECONDS * SAMPLE_RATE as usize;
+    let mut buffer = vec![0.0f32; 2 * BLOCK];
 
-    let started = Instant::now();
-    let mut frames = 0usize;
-    for _ in 0..blocks {
-        frames += stretcher.process(&block, rate).unwrap().samples.len() / 2;
+    // The time the calls take: making the input is not the plugin's work.
+    let mut taken = 0.0f64;
+    let (mut read, mut written) = (0usize, 0usize);
+    let mut worst_call = 0.0f64;
+    while written < wanted {
+        for frame in 0..BLOCK {
+            let at = read + frame;
+            buffer[frame] = tone(220.0, at) + tone(277.2, at) + tone(329.6, at);
+            buffer[BLOCK + frame] = tone(440.0, at) + tone(659.3, at);
+        }
+        let call = Instant::now();
+        let processed = instance
+            .process_frames(&mut buffer, BLOCK, &[], Duration::from_secs(60))
+            .unwrap();
+        let took = call.elapsed().as_secs_f64();
+        let lasts = processed.frames_read.max(processed.frames_written).max(1) as f64
+            / f64::from(SAMPLE_RATE);
+        taken += took;
+        worst_call = worst_call.max(took / lasts);
+        read += processed.frames_read;
+        written += processed.frames_written;
     }
-    let taken = started.elapsed().as_secs_f64();
     // What the listener hears is what comes out: that is the audio the
-    // stretcher has to keep ahead of.
-    let lasts = frames as f64 / f64::from(SAMPLE_RATE);
+    // plugin has to keep ahead of.
+    let lasts = written as f64 / f64::from(SAMPLE_RATE);
     let speed = lasts / taken;
     println!(
-        "tempo {}, pitch {}: {lasts:.1} s of stereo at 48 kHz made in {:.0} ms: {speed:.0} times real time",
-        rate.tempo,
-        rate.pitch,
-        taken * 1000.0
+        "tempo {tempo}, pitch {semitones:+} semitones: {lasts:.1} s of stereo at 48 kHz made in {:.0} ms: {speed:.0} times real time; the slowest call took {:.0} % of the time its audio lasts",
+        taken * 1000.0,
+        worst_call * 100.0
     );
-    speed
+    Measured { speed, worst_call }
 }
 
-// nornheim: SOFT-69/AC7
+// nornheim: SOFT-78/AC6
 #[test]
 #[ignore = "a measurement, which depends on the machine"]
-fn stereo_at_a_changed_tempo_is_stretched_at_twenty_times_real_time_or_better() {
-    let speed = stretches_times_real_time(Rate {
-        tempo: 0.8,
-        pitch: 1.0,
-    });
+fn stereo_at_a_changed_tempo_is_made_at_twenty_times_real_time_or_better() {
+    let speed = tempo_and_pitch(0.8, 0.0).speed;
 
     assert!(speed >= 20.0, "{speed:.0} times real time");
 }
 
-// nornheim: SOFT-69/AC7
+// nornheim: SOFT-78/AC6
 #[test]
 #[ignore = "a measurement, which depends on the machine"]
-fn stereo_raised_an_octave_is_stretched_at_twenty_times_real_time_or_better() {
-    // The most work the player asks for: the highest pitch it sets.
-    let speed = stretches_times_real_time(Rate {
-        tempo: 1.0,
-        pitch: 2.0,
-    });
+fn stereo_raised_an_octave_is_made_at_twenty_times_real_time_or_better() {
+    // The most work there is to ask for: the highest pitch.
+    let speed = tempo_and_pitch(1.0, 12.0).speed;
 
     assert!(speed >= 20.0, "{speed:.0} times real time");
+}
+
+// nornheim: SOFT-75
+#[test]
+#[ignore = "a measurement, which depends on the machine"]
+fn slowest_call_with_stereo_raised_an_octave_takes_a_quarter_of_the_time_its_audio_lasts_or_less() {
+    let worst = tempo_and_pitch(1.0, 12.0).worst_call;
+
+    assert!(worst <= 0.25, "{:.0} % of the time", worst * 100.0);
 }

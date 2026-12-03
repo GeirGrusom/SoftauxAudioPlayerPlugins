@@ -1,9 +1,9 @@
 [plugin]
 id = "org.softaux.dsp.equalizer"
 name = "Equalizer"
-version = "0.1.0"
+version = "2.0.0"
 kind = "dsp"
-api = "0.1"
+api = "2.0"
 author = "Softaux"
 description = "A graphic equalizer: ten bands an octave apart and a pre-amplifier."
 
