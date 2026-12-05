@@ -1,0 +1,12 @@
+[package]
+name = "softaux-scenes-motion"
+description = "From the sound a visualizer is given each frame to the few values a scene moves by, for the Softaux scene visualizer plugin"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

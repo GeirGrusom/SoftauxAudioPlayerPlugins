@@ -3,7 +3,7 @@
 #
 #   ci/pack-plugin.sh NAME OUT_DIR [VERSION]
 #
-# NAME is the plugin's release name: equalizer, flac-decoder,
+# NAME is the plugin's release name: equalizer, flac-decoder, scenes,
 # spectrum-analyser or tempo-and-pitch. The package is
 # written to OUT_DIR as NAME-<version>.softaux-plugin, where the version is
 # the one in the plugin's manifest, and its SHA-256 as the same name with
@@ -25,6 +25,7 @@ flags=
 case "$name" in
     equalizer) directory=equalizer; package=softaux-equalizer-plugin; module=softaux_equalizer_plugin ;;
     flac-decoder) directory=flac; package=softaux-flac-plugin; module=softaux_flac_plugin ;;
+    scenes) directory=scenes; package=softaux-scenes-plugin; module=softaux_scenes_plugin ;;
     spectrum-analyser) directory=spectrum; package=softaux-spectrum-plugin; module=softaux_spectrum_plugin ;;
     tempo-and-pitch) directory=tempo; package=softaux-tempo-plugin; module=softaux_tempo_plugin; flags=-Ctarget-feature=+simd128 ;;
     *) echo "$name is not a plugin of this repository" >&2; exit 1 ;;

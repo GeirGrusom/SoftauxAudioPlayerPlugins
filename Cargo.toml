@@ -8,6 +8,9 @@ members = [
     "equalizer/plugin",
     "flac/decoder",
     "flac/plugin",
+    "scenes/motion",
+    "scenes/plugin",
+    "scenes/tentacles",
     "spectrum/levels",
     "spectrum/plugin",
     "tempo/plugin",
@@ -21,6 +24,8 @@ members = [
 default-members = [
     "equalizer/filters",
     "flac/decoder",
+    "scenes/motion",
+    "scenes/tentacles",
     "spectrum/levels",
     "tempo/vocoder",
     "support/dsp",
@@ -40,6 +45,8 @@ softaux-flac = { path = "flac/decoder" }
 softaux-dsp-support = { path = "support/dsp" }
 softaux-equalizer-filters = { path = "equalizer/filters" }
 softaux-pack = { path = "tools/pack" }
+softaux-scenes-motion = { path = "scenes/motion" }
+softaux-scenes-tentacles = { path = "scenes/tentacles" }
 softaux-spectrum-levels = { path = "spectrum/levels" }
 softaux-tempo-vocoder = { path = "tempo/vocoder" }
 # The player's Plugin Host, which the tests load the plugins through, at the

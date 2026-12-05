@@ -21,3 +21,7 @@ pub const SPECTRUM_PACKAGE: &[u8] = include_bytes!(concat!(
 /// The tempo and pitch plugin's package.
 pub const TEMPO_PACKAGE: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/tempo-and-pitch.softaux-plugin"));
+
+/// The scene visualizer's plugin package.
+pub const SCENES_PACKAGE: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/scenes.softaux-plugin"));

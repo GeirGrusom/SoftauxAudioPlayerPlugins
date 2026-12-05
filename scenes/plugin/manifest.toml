@@ -1,0 +1,22 @@
+[plugin]
+id = "org.softaux.visualizer.scenes"
+name = "Scenes"
+version = "0.1.0"
+kind = "visualizer"
+api = "2.0"
+author = "Softaux"
+description = "Scenes that move with the music. The first is a bunch of glowing tentacles that grow from one point and sway with what plays."
+
+[limits]
+memory_mib = 16
+gpu_memory_mib = 48
+
+[[param]]
+id = "strength"
+name = "Strength"
+type = "float"
+min = 0.0
+max = 2.0
+default = 1.0
+scale = "linear"
+step = 0.05

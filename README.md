@@ -9,6 +9,7 @@ build plugins.
 | --- | --- |
 | FLAC decoder | Decodes, seeks to an exact sample, reads tags and cover art, and plays through damage. Released as `flac-decoder-v2.0.0` |
 | Equalizer | A DSP effect: a graphic equalizer of ten bands an octave apart and a pre-amplifier, with ten presets. Released as `equalizer-v2.0.0` |
+| Scenes | A visualizer: scenes that move with the music. The first is a bunch of glowing tentacles that grow from one point and sway with what plays. Not released yet |
 | Spectrum analyser | A visualizer: how loud the music is at each pitch, as bars, a line, a heat map or a turning grid of points, by its one setting. Released as `spectrum-analyser-v2.0.0` |
 | Tempo and pitch | A DSP effect: changes the tempo of what plays without changing its pitch, and its pitch without changing its tempo. A phase vocoder. Released as `tempo-and-pitch-v2.0.0` |
 
@@ -30,6 +31,9 @@ Everything is licensed under GPL-3.0-only, like the player. See `LICENSE`.
 | `equalizer/filters/` | `softaux-equalizer-filters`: the equalizer's ten peaking filters and pre-amplifier, with settings that are approached without a click. A plain Rust library with no dependencies |
 | `equalizer/plugin/` | The equalizer plugin: the DSP contract over the library, its `manifest.toml`, and its presets in `presets/` |
 | `support/dsp/` | `softaux-dsp-support`: what a DSP plugin needs so as not to allocate while it processes, the block arena. The one crate here with `unsafe` code outside the generated bindings and one test's allocator (`tempo/vocoder/tests/allocation.rs`, which counts requests); both run under Miri in CI |
+| `scenes/motion/` | `softaux-scenes-motion`: from the bands and levels a visualizer is given to what a scene moves by: bass, middle, treble, level and beat, rising fast and falling steadily. A plain Rust library with no dependencies |
+| `scenes/tentacles/` | `softaux-scenes-tentacles`: where every joint of the tentacles is in a frame, the pulse a beat sends along them, and the camera. A plain Rust library |
+| `scenes/plugin/` | The scene visualizer plugin: the visualizer contract over the two libraries, its one shader, and its `manifest.toml` |
 | `spectrum/levels/` | `softaux-spectrum-levels`: from a magnitude spectrum to levels by pitch that rise at once and fall steadily. A plain Rust library with no dependencies |
 | `spectrum/plugin/` | The spectrum analyser plugin: the visualizer contract over the library, its one shader, and its `manifest.toml` |
 | `tempo/plugin/` | The tempo and pitch plugin: the DSP contract over the library, and its `manifest.toml`. An effect like the equalizer, with the tempo and the pitch as its parameters; it gives back more or fewer frames than it reads. Built with WebAssembly's vector instructions (`simd128`), by `ci/pack-plugin.sh` and by the tests alike |
