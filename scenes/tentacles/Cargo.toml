@@ -1,0 +1,15 @@
+[package]
+name = "softaux-scenes-tentacles"
+description = "The shape of a bunch of tentacles that move with the music, for the Softaux scene visualizer plugin"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+softaux-scenes-motion.workspace = true
+
+[lints]
+workspace = true

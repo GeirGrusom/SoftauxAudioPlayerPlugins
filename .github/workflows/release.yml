@@ -42,6 +42,7 @@ jobs:
           cargo test --locked --package softaux-flac --package softaux-pack
           --package softaux-spectrum-levels --package softaux-equalizer-filters
           --package softaux-tempo-vocoder --package softaux-dsp-support
+          --package softaux-scenes-motion --package softaux-scenes-tentacles
           -- --include-ignored
       - run: cargo test --locked --package softaux-plugin-tests
       - name: Create the release

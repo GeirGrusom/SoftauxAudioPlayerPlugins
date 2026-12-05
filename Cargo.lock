@@ -2522,6 +2522,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "softaux-scenes-motion"
+version = "0.1.0"
+
+[[package]]
+name = "softaux-scenes-plugin"
+version = "0.1.0"
+dependencies = [
+ "softaux-scenes-motion",
+ "softaux-scenes-tentacles",
+ "wit-bindgen",
+]
+
+[[package]]
+name = "softaux-scenes-tentacles"
+version = "0.1.0"
+dependencies = [
+ "softaux-scenes-motion",
+]
+
+[[package]]
 name = "softaux-spectrum-levels"
 version = "2.0.0"
 
