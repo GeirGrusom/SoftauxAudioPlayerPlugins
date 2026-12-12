@@ -48,3 +48,6 @@ Thumbs.db
 
 # Packages built by ci/pack-plugin.sh
 /dist/
+
+# MP3 test files fetched by ci/fetch-mp3-test-files.sh
+/mp3-test-files/

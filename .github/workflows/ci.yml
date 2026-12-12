@@ -21,10 +21,11 @@ env:
   # the player's audio output for Linux with them: ALSA, PipeWire, and
   # libclang for the PipeWire bindings. The visualizer tests draw, on Mesa's
   # software Vulkan driver, since the runners have no GPU. flac is the
-  # reference decoder the FLAC decoder's output is compared with.
+  # reference decoder the FLAC decoder's output is compared with, and mpg123
+  # the decoder the MP3 decoder's is.
   LINUX_PACKAGES: >-
     pkg-config libasound2-dev libpipewire-0.3-dev libclang-dev clang
-    libdbus-1-dev mesa-vulkan-drivers flac
+    libdbus-1-dev mesa-vulkan-drivers flac mpg123
 
 jobs:
   format:
@@ -50,6 +51,7 @@ jobs:
       - run: >-
           cargo clippy --release --target wasm32-unknown-unknown
           --package softaux-equalizer-plugin --package softaux-flac-plugin
+          --package softaux-mp3-plugin
           --package softaux-spectrum-plugin --package softaux-tempo-plugin
           --package softaux-scenes-plugin
           --locked -- -D warnings
@@ -69,6 +71,12 @@ jobs:
           path: test-files
           key: test-files-${{ hashFiles('ci/fetch-test-files.sh') }}
       - run: ci/fetch-test-files.sh
+      # The MPEG audio conformance streams, the same way.
+      - uses: actions/cache@v4
+        with:
+          path: mp3-test-files
+          key: mp3-test-files-${{ hashFiles('ci/fetch-mp3-test-files.sh') }}
+      - run: ci/fetch-mp3-test-files.sh
       # Everything, with the tests that need the files above. The speed
       # measurements are left out: a shared runner's timing says little.
       # The tests run through a script that also writes their results as TRX
@@ -76,7 +84,8 @@ jobs:
       # when an earlier one fails, so the results are complete.
       - run: >-
           python3 ci/test-trx.py TestResults/decoder.trx
-          --locked --no-fail-fast --package softaux-flac --package softaux-pack
+          --locked --no-fail-fast --package softaux-flac --package softaux-mp3
+          --package softaux-pack
           --package softaux-spectrum-levels --package softaux-equalizer-filters
           --package softaux-tempo-vocoder --package softaux-dsp-support
           --package softaux-scenes-motion --package softaux-scenes-tentacles
@@ -105,6 +114,7 @@ jobs:
       - run: >-
           cargo build --release --target wasm32-unknown-unknown
           --package softaux-equalizer-plugin --package softaux-flac-plugin
+          --package softaux-mp3-plugin
           --package softaux-spectrum-plugin --package softaux-tempo-plugin
           --package softaux-scenes-plugin
           --locked

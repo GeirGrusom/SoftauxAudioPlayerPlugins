@@ -1,5 +1,5 @@
-//! How fast the packaged FLAC plugin decodes, and the packaged tempo and
-//! pitch plugin makes audio, inside the Plugin Host.
+//! How fast the packaged FLAC and MP3 plugins decode, and the packaged
+//! tempo and pitch plugin makes audio, inside the Plugin Host.
 //!
 //! Timing depends on the machine, so these are run on request:
 //!
@@ -22,7 +22,7 @@ use softaux_plugin_host::host_state::Assets;
 use softaux_plugin_host::manifest::PluginKind;
 use softaux_plugin_host::package::{PackageLimits, read_package};
 use softaux_plugin_host::sandbox::{InstanceConfig, PluginRuntime};
-use softaux_plugin_tests::{FLAC_PACKAGE, TEMPO_PACKAGE};
+use softaux_plugin_tests::{FLAC_PACKAGE, MP3_PACKAGE, TEMPO_PACKAGE};
 use wasmtime::component::Component;
 
 /// A file of the IETF test suite's standard set, by its number.
@@ -116,6 +116,77 @@ fn high_resolution_stereo_decodes_at_fifty_times_real_time_or_better() {
     let speed = times_real_time(28);
 
     assert!(speed >= 50.0, "{speed:.0} times real time");
+}
+
+/// Decodes five minutes of MP3, 44.1 kHz stereo at 128 kbit/s, to its end
+/// and returns how many times faster than it plays that was. The file is
+/// one of the MP3 library's committed test files, a second long, 300 times
+/// over.
+fn mp3_times_real_time() -> f64 {
+    let second = std::fs::read(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../mp3/decoder/tests/files/tones-44100-stereo-cbr-bare.mp3"),
+    )
+    .unwrap();
+    let file = second.repeat(300);
+    let package = read_package(Cursor::new(MP3_PACKAGE), &PackageLimits::default()).unwrap();
+    let runtime = PluginRuntime::new(engine::new().unwrap()).unwrap();
+    let component = Component::new(runtime.engine(), &package.component).unwrap();
+    let mut decoder = DecoderInstance::new(
+        &runtime,
+        &component,
+        InstanceConfig {
+            kind: PluginKind::Decoder,
+            plugin: None,
+            memory_ceiling: 64 * 1024 * 1024,
+            assets: Assets::none(),
+        },
+        DecoderLimits::default(),
+        DecoderTimeLimits::default(),
+    )
+    .unwrap();
+    let hint = SourceHint {
+        extension: Some("mp3".into()),
+        media_type: None,
+    };
+    let config = OpenConfig {
+        output_sample_rate: 48_000,
+        output_channels: 2,
+        subsong: 0,
+        metadata_only: false,
+    };
+
+    let started = Instant::now();
+    let info = decoder
+        .open(Box::new(Cursor::new(file)), &hint, config, &[])
+        .unwrap();
+    let mut frames = 0u64;
+    loop {
+        let block = decoder.decode(4096).unwrap();
+        if block.is_empty() {
+            break;
+        }
+        frames += (block.len() / info.channels as usize) as u64;
+    }
+    let taken = started.elapsed().as_secs_f64();
+    let lasts = frames as f64 / f64::from(info.sample_rate);
+    let speed = lasts / taken;
+    println!(
+        "MP3: {lasts:.1} s of {} Hz, {} channels decoded in {:.0} ms: {speed:.0} times real time",
+        info.sample_rate,
+        info.channels,
+        taken * 1000.0
+    );
+    speed
+}
+
+// nornheim: SOFT-98
+#[test]
+#[ignore = "a measurement, which depends on the machine"]
+fn mp3_stereo_decodes_at_a_hundred_times_real_time_or_better() {
+    let speed = mp3_times_real_time();
+
+    assert!(speed >= 100.0, "{speed:.0} times real time");
 }
 
 /// What a run of the tempo and pitch plugin measured.
