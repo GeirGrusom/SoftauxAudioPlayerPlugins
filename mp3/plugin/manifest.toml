@@ -1,0 +1,19 @@
+[plugin]
+id = "org.softaux.decoder.mp3"
+name = "MP3 decoder"
+version = "2.0.0"
+kind = "decoder"
+api = "2.0"
+author = "Softaux"
+description = "Plays MP3 files."
+
+[limits]
+memory_mib = 64
+
+[decoder]
+extensions = ["mp3"]
+media_types = ["audio/mpeg", "audio/mp3"]
+
+[[decoder.formats]]
+name = "MP3"
+description = "MPEG audio Layer III"

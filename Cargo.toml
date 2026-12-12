@@ -8,6 +8,8 @@ members = [
     "equalizer/plugin",
     "flac/decoder",
     "flac/plugin",
+    "mp3/decoder",
+    "mp3/plugin",
     "scenes/motion",
     "scenes/plugin",
     "scenes/tentacles",
@@ -24,6 +26,7 @@ members = [
 default-members = [
     "equalizer/filters",
     "flac/decoder",
+    "mp3/decoder",
     "scenes/motion",
     "scenes/tentacles",
     "spectrum/levels",
@@ -42,6 +45,7 @@ publish = false
 
 [workspace.dependencies]
 softaux-flac = { path = "flac/decoder" }
+softaux-mp3 = { path = "mp3/decoder" }
 softaux-dsp-support = { path = "support/dsp" }
 softaux-equalizer-filters = { path = "equalizer/filters" }
 softaux-pack = { path = "tools/pack" }

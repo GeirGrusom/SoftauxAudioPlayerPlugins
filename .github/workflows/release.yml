@@ -25,7 +25,7 @@ jobs:
       - run: >-
           sudo apt-get update && sudo apt-get install --yes
           pkg-config libasound2-dev libpipewire-0.3-dev libclang-dev clang
-          libdbus-1-dev mesa-vulkan-drivers flac
+          libdbus-1-dev mesa-vulkan-drivers flac mpg123
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       # Built first, so that a tag that does not match its plugin's manifest
@@ -38,8 +38,15 @@ jobs:
           path: test-files
           key: test-files-${{ hashFiles('ci/fetch-test-files.sh') }}
       - run: ci/fetch-test-files.sh
+      # The MPEG audio conformance streams, the same way.
+      - uses: actions/cache@v4
+        with:
+          path: mp3-test-files
+          key: mp3-test-files-${{ hashFiles('ci/fetch-mp3-test-files.sh') }}
+      - run: ci/fetch-mp3-test-files.sh
       - run: >-
-          cargo test --locked --package softaux-flac --package softaux-pack
+          cargo test --locked --package softaux-flac --package softaux-mp3
+          --package softaux-pack
           --package softaux-spectrum-levels --package softaux-equalizer-filters
           --package softaux-tempo-vocoder --package softaux-dsp-support
           --package softaux-scenes-motion --package softaux-scenes-tentacles
