@@ -1,7 +1,14 @@
-//! ID3 tags: version 2 (2.2, 2.3 and 2.4) from the start of a file, and
-//! version 1 from its end, as the player's standard tag keys and pictures.
+//! ID3 tags: version 2 (2.2, 2.3 and 2.4), and version 1 from the end of a
+//! file, as the player's standard tag keys and pictures.
+//!
+//! MP3 files carry a version 2 tag at their start and DSF files at their
+//! end, so the decoders for both read their tags with this crate. Where the
+//! tag is in the file is theirs to know: what is read here is the tag's
+//! bytes.
 
-use crate::genres::GENRES;
+mod genres;
+
+use genres::GENRES;
 
 /// One tag: a standard key, or the frame's own name in lowercase.
 #[derive(Debug, Clone, PartialEq, Eq)]

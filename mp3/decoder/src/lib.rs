@@ -15,8 +15,9 @@
 //! from the plugin so that it builds and is tested natively.
 
 mod audio;
-mod genres;
-pub mod id3;
+
+/// The ID3 reader, which is a crate of its own.
+pub use softaux_id3 as id3;
 
 use std::io::{self, Read, Seek, SeekFrom};
 

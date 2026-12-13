@@ -6,6 +6,9 @@ resolver = "3"
 members = [
     "equalizer/filters",
     "equalizer/plugin",
+    "dsd/decoder",
+    "dsd/plugin",
+    "dsd/testing",
     "flac/decoder",
     "flac/plugin",
     "mp3/decoder",
@@ -18,12 +21,15 @@ members = [
     "tempo/plugin",
     "tempo/vocoder",
     "support/dsp",
+    "support/id3",
     "tools/pack",
     "tests",
 ]
 # What builds and tests natively. The plugin crates are built for
 # wasm32-unknown-unknown and are named explicitly when they are.
 default-members = [
+    "dsd/decoder",
+    "dsd/testing",
     "equalizer/filters",
     "flac/decoder",
     "mp3/decoder",
@@ -32,6 +38,7 @@ default-members = [
     "spectrum/levels",
     "tempo/vocoder",
     "support/dsp",
+    "support/id3",
     "tools/pack",
     "tests",
 ]
@@ -44,9 +51,12 @@ repository = "https://github.com/GeirGrusom/SoftauxAudioPlayerPlugins"
 publish = false
 
 [workspace.dependencies]
+softaux-dsd = { path = "dsd/decoder" }
+softaux-dsd-testing = { path = "dsd/testing" }
 softaux-flac = { path = "flac/decoder" }
 softaux-mp3 = { path = "mp3/decoder" }
 softaux-dsp-support = { path = "support/dsp" }
+softaux-id3 = { path = "support/id3" }
 softaux-equalizer-filters = { path = "equalizer/filters" }
 softaux-pack = { path = "tools/pack" }
 softaux-scenes-motion = { path = "scenes/motion" }

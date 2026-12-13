@@ -1,0 +1,18 @@
+[package]
+name = "softaux-dsd"
+description = "DSD recordings in DSF files, converted to PCM, for the Softaux DSD decoder plugin"
+version = "2.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+softaux-id3.workspace = true
+
+[dev-dependencies]
+softaux-dsd-testing.workspace = true
+
+[lints]
+workspace = true

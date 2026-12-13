@@ -1,0 +1,12 @@
+[package]
+name = "softaux-id3"
+description = "ID3 tags read as the player's standard tag keys and pictures, for the decoder plugins of formats that carry them"
+version = "2.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

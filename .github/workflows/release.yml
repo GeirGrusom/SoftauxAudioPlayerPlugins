@@ -25,7 +25,7 @@ jobs:
       - run: >-
           sudo apt-get update && sudo apt-get install --yes
           pkg-config libasound2-dev libpipewire-0.3-dev libclang-dev clang
-          libdbus-1-dev mesa-vulkan-drivers flac mpg123
+          libdbus-1-dev mesa-vulkan-drivers flac mpg123 ffmpeg
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       # Built first, so that a tag that does not match its plugin's manifest
@@ -46,6 +46,7 @@ jobs:
       - run: ci/fetch-mp3-test-files.sh
       - run: >-
           cargo test --locked --package softaux-flac --package softaux-mp3
+          --package softaux-dsd --package softaux-dsd-testing --package softaux-id3
           --package softaux-pack
           --package softaux-spectrum-levels --package softaux-equalizer-filters
           --package softaux-tempo-vocoder --package softaux-dsp-support

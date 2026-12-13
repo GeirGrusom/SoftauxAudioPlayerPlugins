@@ -13,6 +13,8 @@ softaux-pack.workspace = true
 
 [dev-dependencies]
 pollster.workspace = true
+softaux-dsd.workspace = true
+softaux-dsd-testing.workspace = true
 softaux-equalizer-filters.workspace = true
 softaux-mp3.workspace = true
 softaux-plugin-host.workspace = true

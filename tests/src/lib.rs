@@ -8,6 +8,10 @@
 pub const FLAC_PACKAGE: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/flac-decoder.softaux-plugin"));
 
+/// The DSD decoder's plugin package.
+pub const DSD_PACKAGE: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/dsd-decoder.softaux-plugin"));
+
 /// The MP3 decoder's plugin package.
 pub const MP3_PACKAGE: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/mp3-decoder.softaux-plugin"));

@@ -11,13 +11,22 @@ const WASM_TARGET: &str = "wasm32-unknown-unknown";
 /// Package, directory under the repository, module Cargo builds, the name
 /// of the package file, and the flags the compiler is given for it, which
 /// are those `ci/pack-plugin.sh` gives it.
-const PLUGINS: [(&str, &str, &str, &str, &str); 6] = [
+const PLUGINS: [(&str, &str, &str, &str, &str); 7] = [
     (
         "softaux-flac-plugin",
         "flac",
         "softaux_flac_plugin",
         "flac-decoder",
         "",
+    ),
+    (
+        "softaux-dsd-plugin",
+        "dsd",
+        "softaux_dsd_plugin",
+        "dsd-decoder",
+        // Its filters are sums of products, four at a time with
+        // WebAssembly's vector instructions.
+        "-Ctarget-feature=+simd128",
     ),
     (
         "softaux-mp3-plugin",
@@ -66,6 +75,7 @@ fn main() {
         "Cargo.toml",
         "Cargo.lock",
         "wit",
+        "dsd",
         "flac",
         "mp3",
         "spectrum",

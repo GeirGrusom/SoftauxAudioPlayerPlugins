@@ -9,6 +9,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+softaux-id3.workspace = true
 # The decoding itself: a port of minimp3 to safe Rust. Pinned to one version,
 # since the length this crate works out must agree with what its reader
 # plays. Without `wide`, so that it has no dependencies of its own, and

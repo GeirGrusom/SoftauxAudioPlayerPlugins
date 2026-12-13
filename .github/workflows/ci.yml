@@ -21,11 +21,12 @@ env:
   # the player's audio output for Linux with them: ALSA, PipeWire, and
   # libclang for the PipeWire bindings. The visualizer tests draw, on Mesa's
   # software Vulkan driver, since the runners have no GPU. flac is the
-  # reference decoder the FLAC decoder's output is compared with, and mpg123
-  # the decoder the MP3 decoder's is.
+  # reference decoder the FLAC decoder's output is compared with, mpg123 the
+  # decoder the MP3 decoder's is, and ffmpeg the converter the DSD decoder's
+  # is.
   LINUX_PACKAGES: >-
     pkg-config libasound2-dev libpipewire-0.3-dev libclang-dev clang
-    libdbus-1-dev mesa-vulkan-drivers flac mpg123
+    libdbus-1-dev mesa-vulkan-drivers flac mpg123 ffmpeg
 
 jobs:
   format:
@@ -51,7 +52,7 @@ jobs:
       - run: >-
           cargo clippy --release --target wasm32-unknown-unknown
           --package softaux-equalizer-plugin --package softaux-flac-plugin
-          --package softaux-mp3-plugin
+          --package softaux-mp3-plugin --package softaux-dsd-plugin
           --package softaux-spectrum-plugin --package softaux-tempo-plugin
           --package softaux-scenes-plugin
           --locked -- -D warnings
@@ -85,6 +86,7 @@ jobs:
       - run: >-
           python3 ci/test-trx.py TestResults/decoder.trx
           --locked --no-fail-fast --package softaux-flac --package softaux-mp3
+          --package softaux-dsd --package softaux-dsd-testing --package softaux-id3
           --package softaux-pack
           --package softaux-spectrum-levels --package softaux-equalizer-filters
           --package softaux-tempo-vocoder --package softaux-dsp-support
@@ -114,7 +116,7 @@ jobs:
       - run: >-
           cargo build --release --target wasm32-unknown-unknown
           --package softaux-equalizer-plugin --package softaux-flac-plugin
-          --package softaux-mp3-plugin
+          --package softaux-mp3-plugin --package softaux-dsd-plugin
           --package softaux-spectrum-plugin --package softaux-tempo-plugin
           --package softaux-scenes-plugin
           --locked
