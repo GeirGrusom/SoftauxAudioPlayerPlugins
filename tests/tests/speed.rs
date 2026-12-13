@@ -1,4 +1,4 @@
-//! How fast the packaged FLAC and MP3 plugins decode, and the packaged
+//! How fast the packaged FLAC, MP3 and DSD plugins decode, and the packaged
 //! tempo and pitch plugin makes audio, inside the Plugin Host.
 //!
 //! Timing depends on the machine, so these are run on request:
@@ -22,7 +22,7 @@ use softaux_plugin_host::host_state::Assets;
 use softaux_plugin_host::manifest::PluginKind;
 use softaux_plugin_host::package::{PackageLimits, read_package};
 use softaux_plugin_host::sandbox::{InstanceConfig, PluginRuntime};
-use softaux_plugin_tests::{FLAC_PACKAGE, MP3_PACKAGE, TEMPO_PACKAGE};
+use softaux_plugin_tests::{DSD_PACKAGE, FLAC_PACKAGE, MP3_PACKAGE, TEMPO_PACKAGE};
 use wasmtime::component::Component;
 
 /// A file of the IETF test suite's standard set, by its number.
@@ -187,6 +187,101 @@ fn mp3_stereo_decodes_at_a_hundred_times_real_time_or_better() {
     let speed = mp3_times_real_time();
 
     assert!(speed >= 100.0, "{speed:.0} times real time");
+}
+
+/// Converts `seconds` of DSD in two channels, at `times` the rate of
+/// DSD64, to PCM at 88.2 kHz, and returns how many times faster than it
+/// plays that was. The bits are noise: the conversion is look-ups and
+/// sums, which take as long whatever the bits are.
+fn dsd_times_real_time(times: u32, seconds: u32) -> f64 {
+    let rate = 2_822_400 * times;
+    let samples = u64::from(rate) * u64::from(seconds);
+    let mut header = softaux_dsd_testing::File::new(
+        rate,
+        vec![Vec::new(), Vec::new()],
+        softaux_dsd_testing::Bits::LowestFirst,
+    );
+    header.sample_count = samples;
+    let mut file = header.bytes();
+    // Whole blocks of both channels.
+    let audio = (samples / 8).div_ceil(4096) as usize * 4096 * 2;
+    file[84..92].copy_from_slice(&(audio as u64 + 12).to_le_bytes());
+    let mut state = 0x2545_f491_u32;
+    file.extend((0..audio).map(|_| {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        (state >> 8) as u8
+    }));
+
+    let package = read_package(Cursor::new(DSD_PACKAGE), &PackageLimits::default()).unwrap();
+    let runtime = PluginRuntime::new(engine::new().unwrap()).unwrap();
+    let component = Component::new(runtime.engine(), &package.component).unwrap();
+    let mut decoder = DecoderInstance::new(
+        &runtime,
+        &component,
+        InstanceConfig {
+            kind: PluginKind::Decoder,
+            plugin: None,
+            memory_ceiling: 64 * 1024 * 1024,
+            assets: Assets::none(),
+        },
+        DecoderLimits::default(),
+        DecoderTimeLimits::default(),
+    )
+    .unwrap();
+    let hint = SourceHint {
+        extension: Some("dsf".into()),
+        media_type: None,
+    };
+    let config = OpenConfig {
+        output_sample_rate: 48_000,
+        output_channels: 2,
+        subsong: 0,
+        metadata_only: false,
+    };
+
+    let started = Instant::now();
+    let info = decoder
+        .open(Box::new(Cursor::new(file)), &hint, config, &[])
+        .unwrap();
+    let mut frames = 0u64;
+    loop {
+        let block = decoder.decode(4096).unwrap();
+        if block.is_empty() {
+            break;
+        }
+        frames += (block.len() / info.channels as usize) as u64;
+    }
+    let taken = started.elapsed().as_secs_f64();
+    let lasts = frames as f64 / f64::from(info.sample_rate);
+    let speed = lasts / taken;
+    println!(
+        "{}: {lasts:.1} s in {} channels converted to {} Hz in {:.0} ms: {speed:.0} times real time",
+        info.format_name,
+        info.channels,
+        info.sample_rate,
+        taken * 1000.0
+    );
+    speed
+}
+
+// nornheim: SOFT-115
+#[test]
+#[ignore = "a measurement, which depends on the machine"]
+fn dsd64_stereo_converts_at_fifty_times_real_time_or_better() {
+    let speed = dsd_times_real_time(1, 30);
+
+    assert!(speed >= 50.0, "{speed:.0} times real time");
+}
+
+// nornheim: SOFT-115
+#[test]
+#[ignore = "a measurement, which depends on the machine"]
+fn dsd256_stereo_converts_at_ten_times_real_time_or_better() {
+    let speed = dsd_times_real_time(4, 10);
+
+    assert!(speed >= 10.0, "{speed:.0} times real time");
 }
 
 /// What a run of the tempo and pitch plugin measured.

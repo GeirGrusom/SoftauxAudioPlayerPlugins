@@ -3,7 +3,7 @@
 #
 #   ci/pack-plugin.sh NAME OUT_DIR [VERSION]
 #
-# NAME is the plugin's release name: equalizer, flac-decoder, mp3-decoder,
+# NAME is the plugin's release name: dsd-decoder, equalizer, flac-decoder, mp3-decoder,
 # scenes, spectrum-analyser or tempo-and-pitch. The package is
 # written to OUT_DIR as NAME-<version>.softaux-plugin, where the version is
 # the one in the plugin's manifest, and its SHA-256 as the same name with
@@ -23,6 +23,7 @@ expected=${3:-}
 # tests/build.rs, so that what is tested is what is released.
 flags=
 case "$name" in
+    dsd-decoder) directory=dsd; package=softaux-dsd-plugin; module=softaux_dsd_plugin; flags=-Ctarget-feature=+simd128 ;;
     equalizer) directory=equalizer; package=softaux-equalizer-plugin; module=softaux_equalizer_plugin ;;
     flac-decoder) directory=flac; package=softaux-flac-plugin; module=softaux_flac_plugin ;;
     mp3-decoder) directory=mp3; package=softaux-mp3-plugin; module=softaux_mp3_plugin ;;

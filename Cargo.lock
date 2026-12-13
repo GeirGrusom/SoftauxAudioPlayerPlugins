@@ -2458,6 +2458,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "softaux-dsd"
+version = "2.0.0"
+dependencies = [
+ "softaux-dsd-testing",
+ "softaux-id3",
+]
+
+[[package]]
+name = "softaux-dsd-plugin"
+version = "2.0.0"
+dependencies = [
+ "softaux-dsd",
+ "wit-bindgen",
+]
+
+[[package]]
+name = "softaux-dsd-testing"
+version = "2.0.0"
+
+[[package]]
 name = "softaux-dsp-support"
 version = "2.0.0"
 
@@ -2490,10 +2510,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "softaux-id3"
+version = "2.0.0"
+
+[[package]]
 name = "softaux-mp3"
 version = "2.0.0"
 dependencies = [
  "nanomp3",
+ "softaux-id3",
 ]
 
 [[package]]
@@ -2543,6 +2568,8 @@ name = "softaux-plugin-tests"
 version = "0.0.0"
 dependencies = [
  "pollster",
+ "softaux-dsd",
+ "softaux-dsd-testing",
  "softaux-equalizer-filters",
  "softaux-mp3",
  "softaux-pack",

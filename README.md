@@ -8,7 +8,8 @@ build plugins.
 | Plugin | State |
 | --- | --- |
 | FLAC decoder | Decodes, seeks to an exact sample, reads tags and cover art, and plays through damage. Released as `flac-decoder-v2.0.0` |
-| MP3 decoder | Decodes MPEG-1, MPEG-2 and MPEG-2.5 Layer III, cuts the silence an encoder adds so that albums play without gaps, and reads ID3 tags and cover art. Seeks to an exact sample, except far into a part of a long file that has not been played, where it goes to a place worked out from the file's size. Not released yet |
+| MP3 decoder | Decodes MPEG-1, MPEG-2 and MPEG-2.5 Layer III, cuts the silence an encoder adds so that albums play without gaps, and reads ID3 tags and cover art. Seeks to an exact sample, except far into a part of a long file that has not been played, where it goes to a place worked out from the file's size. Released as `mp3-decoder-v2.0.0` |
+| DSD decoder | Plays DSD recordings in DSF files, DSD64 to DSD512, as PCM: the bits are low-pass filtered and brought to 88.2 kHz, or to 176.4 or 352.8 kHz by its one setting, with no gain, so that DSD plays 6 dB below a CD of the same music. Seeks to an exact frame, and reads the ID3 tag and cover art. Not released yet |
 | Equalizer | A DSP effect: a graphic equalizer of ten bands an octave apart and a pre-amplifier, with ten presets. Released as `equalizer-v2.0.0` |
 | Scenes | A visualizer: scenes that move with the music. The first is a bunch of glowing tentacles that grow from one point and sway with what plays. Not released yet |
 | Spectrum analyser | A visualizer: how loud the music is at each pitch, as bars, a line, a heat map or a turning grid of points, by its one setting. Released as `spectrum-analyser-v2.0.0` |
@@ -30,6 +31,10 @@ Everything is licensed under GPL-3.0-only, like the player. See `LICENSE`.
 | `flac/plugin/` | The FLAC plugin: the decoder contract over the library, and its `manifest.toml` |
 | `mp3/decoder/` | `softaux-mp3`: what the player needs of an MP3 file around its decoding: whether a file is MP3, its ID3 tags and pictures, its format and its length, playing it without what the encoder added, and seeking. The decoding of an MP3 frame is the [`nanomp3`](https://crates.io/crates/nanomp3) crate's, a port of minimp3 to safe Rust (MIT or Apache-2.0), which is this repository's one codec dependency. Builds and is tested natively |
 | `mp3/plugin/` | The MP3 plugin: the decoder contract over the library, and its `manifest.toml` |
+| `dsd/decoder/` | `softaux-dsd`: the DSF file, written from Sony's specification, and the conversion of DSD to PCM: a first filter that takes the bits a byte at a time through tables, and filters that halve the rate after it, all worked out from what is asked of them when a file is opened. A plain Rust library whose one dependency is the ID3 reader. Builds and is tested natively |
+| `dsd/plugin/` | The DSD plugin: the decoder contract over the library, and its `manifest.toml`. Built with WebAssembly's vector instructions (`simd128`), by `ci/pack-plugin.sh` and by the tests alike |
+| `dsd/testing/` | `softaux-dsd-testing`: what the DSD tests make their files with, a sigma-delta modulator and a DSF writer. Not part of any plugin |
+| `support/id3/` | `softaux-id3`: ID3 tags, versions 1 and 2, as the player's standard tag keys and pictures. The MP3 and the DSD decoder read their tags with it |
 | `tools/pack/` | `softaux-pack`: makes a built plugin module into a component and writes its package |
 | `equalizer/filters/` | `softaux-equalizer-filters`: the equalizer's ten peaking filters and pre-amplifier, with settings that are approached without a click. A plain Rust library with no dependencies |
 | `equalizer/plugin/` | The equalizer plugin: the DSP contract over the library, its `manifest.toml`, and its presets in `presets/` |
@@ -119,6 +124,19 @@ cargo test -p softaux-mp3 -- --include-ignored
 
 CI fetches them, installs `mpg123` and runs them all.
 
+### The DSD tests
+
+No DSD is committed. The tests make it, from sines, with the sigma-delta
+modulator in `dsd/testing/`, and write DSF files around it. Two tests
+compare the conversion with what `ffmpeg` makes of the same file; they are
+ignored unless asked for:
+
+```sh
+cargo test -p softaux-dsd -- --include-ignored
+```
+
+CI installs `ffmpeg` and runs them all.
+
 ### Decoding speed
 
 Measured through the Plugin Host, with the packaged plugin, on an AMD Ryzen 9
@@ -129,6 +147,8 @@ Measured through the Plugin Host, with the packaged plugin, on an AMD Ryzen 9
 | 16 bits, 44.1 kHz, stereo | about 450 times real time |
 | 24 bits, 96 kHz, stereo | about 180 times real time |
 | MP3, 128 kbit/s, 44.1 kHz, stereo (2026-12-12) | about 550 times real time |
+| DSD64, stereo, to 88.2 kHz (2026-12-13) | about 85 times real time |
+| DSD256, stereo, to 88.2 kHz (2026-12-13) | about 23 times real time |
 
 ```sh
 cargo test -p softaux-plugin-tests --test speed -- --ignored --nocapture
