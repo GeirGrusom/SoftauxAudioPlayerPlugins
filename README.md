@@ -36,6 +36,7 @@ Everything is licensed under GPL-3.0-only, like the player. See `LICENSE`.
 | `dsd/plugin/` | The DSD plugin: the decoder contract over the library, and its `manifest.toml`. Built with WebAssembly's vector instructions (`simd128`), by `ci/pack-plugin.sh` and by the tests alike |
 | `dsd/testing/` | `softaux-dsd-testing`: what the DSD tests make their files with, a sigma-delta modulator and a DSF writer. Not part of any plugin |
 | `support/id3/` | `softaux-id3`: ID3 tags, versions 1 and 2, as the player's standard tag keys and pictures. The MP3 and the DSD decoder read their tags with it |
+| `support/ogg/` | `softaux-ogg`: the Ogg container read as pages and as the packets of one stream, past damaged and missing pages. It knows nothing of what the packets hold; the Opus decoder reads its files with it |
 | `tools/pack/` | `softaux-pack`: makes a built plugin module into a component and writes its package |
 | `equalizer/filters/` | `softaux-equalizer-filters`: the equalizer's ten peaking filters and pre-amplifier, with settings that are approached without a click. A plain Rust library with no dependencies |
 | `equalizer/plugin/` | The equalizer plugin: the DSP contract over the library, its `manifest.toml`, and its presets in `presets/` |
@@ -140,6 +141,10 @@ cargo test -p softaux-opus -- --include-ignored
 CI fetches them and runs the tests. Run them before taking another version
 of `opuscule`: most of it was written by an AI agent, as its README says,
 and these tests are what it is trusted by.
+
+The Ogg reader is tested on pages the tests write themselves, and on
+`support/ogg/tests/files/tone.opus`, a short file written by ffmpeg, against
+what `ffprobe` lists in it. `make.sh` beside it says how it was made.
 
 ### The DSD tests
 

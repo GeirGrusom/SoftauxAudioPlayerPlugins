@@ -94,6 +94,7 @@ jobs:
           --locked --no-fail-fast --package softaux-flac --package softaux-mp3
           --package softaux-opus
           --package softaux-dsd --package softaux-dsd-testing --package softaux-id3
+          --package softaux-ogg
           --package softaux-pack
           --package softaux-spectrum-levels --package softaux-equalizer-filters
           --package softaux-tempo-vocoder --package softaux-dsp-support

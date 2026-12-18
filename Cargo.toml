@@ -23,6 +23,7 @@ members = [
     "tempo/vocoder",
     "support/dsp",
     "support/id3",
+    "support/ogg",
     "tools/pack",
     "tests",
 ]
@@ -41,6 +42,7 @@ default-members = [
     "tempo/vocoder",
     "support/dsp",
     "support/id3",
+    "support/ogg",
     "tools/pack",
     "tests",
 ]
