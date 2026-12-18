@@ -29,8 +29,9 @@ Everything is licensed under GPL-3.0-only, like the player. See `LICENSE`.
 | `wit/` | A copy of the player's plugin interface. See below |
 | `flac/decoder/` | `softaux-flac`: the FLAC decoder as a plain Rust library, written from RFC 9639, with no dependencies. Builds and is tested natively |
 | `flac/plugin/` | The FLAC plugin: the decoder contract over the library, and its `manifest.toml` |
-| `mp3/decoder/` | `softaux-mp3`: what the player needs of an MP3 file around its decoding: whether a file is MP3, its ID3 tags and pictures, its format and its length, playing it without what the encoder added, and seeking. The decoding of an MP3 frame is the [`nanomp3`](https://crates.io/crates/nanomp3) crate's, a port of minimp3 to safe Rust (MIT or Apache-2.0), which is this repository's one codec dependency. Builds and is tested natively |
+| `mp3/decoder/` | `softaux-mp3`: what the player needs of an MP3 file around its decoding: whether a file is MP3, its ID3 tags and pictures, its format and its length, playing it without what the encoder added, and seeking. The decoding of an MP3 frame is the [`nanomp3`](https://crates.io/crates/nanomp3) crate's, a port of minimp3 to safe Rust (MIT or Apache-2.0), which with `opuscule` below is all this repository takes of codecs from others. Builds and is tested natively |
 | `mp3/plugin/` | The MP3 plugin: the decoder contract over the library, and its `manifest.toml` |
+| `opus/decoder/` | `softaux-opus`: Opus audio, the start of the Opus decoder. The decoding of an Opus packet is the [`opuscule`](https://crates.io/crates/opuscule) crate's, a translation of the reference decoder to safe Rust (MPL-2.0, and the reference decoder's BSD licence). Builds and is tested natively |
 | `dsd/decoder/` | `softaux-dsd`: the DSF file, written from Sony's specification, and the conversion of DSD to PCM: a first filter that takes the bits a byte at a time through tables, and filters that halve the rate after it, all worked out from what is asked of them when a file is opened. A plain Rust library whose one dependency is the ID3 reader. Builds and is tested natively |
 | `dsd/plugin/` | The DSD plugin: the decoder contract over the library, and its `manifest.toml`. Built with WebAssembly's vector instructions (`simd128`), by `ci/pack-plugin.sh` and by the tests alike |
 | `dsd/testing/` | `softaux-dsd-testing`: what the DSD tests make their files with, a sigma-delta modulator and a DSF writer. Not part of any plugin |
@@ -123,6 +124,22 @@ cargo test -p softaux-mp3 -- --include-ignored
 ```
 
 CI fetches them, installs `mpg123` and runs them all.
+
+### The Opus test files
+
+The Opus decoding is tested against the test streams of the Opus standard
+and the reference decoder's audio for each, with the comparison the standard
+defines. They are 75 MB to download, checked against the sums in RFC 8251,
+and not committed:
+
+```sh
+ci/fetch-opus-test-files.sh      # into opus-test-files/
+cargo test -p softaux-opus -- --include-ignored
+```
+
+CI fetches them and runs the tests. Run them before taking another version
+of `opuscule`: most of it was written by an AI agent, as its README says,
+and these tests are what it is trusted by.
 
 ### The DSD tests
 
