@@ -31,12 +31,13 @@ Everything is licensed under GPL-3.0-only, like the player. See `LICENSE`.
 | `flac/plugin/` | The FLAC plugin: the decoder contract over the library, and its `manifest.toml` |
 | `mp3/decoder/` | `softaux-mp3`: what the player needs of an MP3 file around its decoding: whether a file is MP3, its ID3 tags and pictures, its format and its length, playing it without what the encoder added, and seeking. The decoding of an MP3 frame is the [`nanomp3`](https://crates.io/crates/nanomp3) crate's, a port of minimp3 to safe Rust (MIT or Apache-2.0), which with `opuscule` below is all this repository takes of codecs from others. Builds and is tested natively |
 | `mp3/plugin/` | The MP3 plugin: the decoder contract over the library, and its `manifest.toml` |
-| `opus/decoder/` | `softaux-opus`: Opus audio, the start of the Opus decoder. The decoding of an Opus packet is the [`opuscule`](https://crates.io/crates/opuscule) crate's, a translation of the reference decoder to safe Rust (MPL-2.0, and the reference decoder's BSD licence). Builds and is tested natively |
+| `opus/decoder/` | `softaux-opus`: what the player needs of an Opus file around its decoding: whether a file is Opus, its format and its exact length, and playing it without what the encoder added, with the header's gain applied and surround channels in the player's order. The decoding of an Opus packet is the [`opuscule`](https://crates.io/crates/opuscule) crate's, a translation of the reference decoder to safe Rust (MPL-2.0, and the reference decoder's BSD licence). Builds and is tested natively |
 | `dsd/decoder/` | `softaux-dsd`: the DSF file, written from Sony's specification, and the conversion of DSD to PCM: a first filter that takes the bits a byte at a time through tables, and filters that halve the rate after it, all worked out from what is asked of them when a file is opened. A plain Rust library whose one dependency is the ID3 reader. Builds and is tested natively |
 | `dsd/plugin/` | The DSD plugin: the decoder contract over the library, and its `manifest.toml`. Built with WebAssembly's vector instructions (`simd128`), by `ci/pack-plugin.sh` and by the tests alike |
 | `dsd/testing/` | `softaux-dsd-testing`: what the DSD tests make their files with, a sigma-delta modulator and a DSF writer. Not part of any plugin |
 | `support/id3/` | `softaux-id3`: ID3 tags, versions 1 and 2, as the player's standard tag keys and pictures. The MP3 and the DSD decoder read their tags with it |
 | `support/ogg/` | `softaux-ogg`: the Ogg container read as pages and as the packets of one stream, past damaged and missing pages. It knows nothing of what the packets hold; the Opus decoder reads its files with it |
+| `support/ogg-testing/` | `softaux-ogg-testing`: what the tests of the Ogg reader and of the Opus decoder write their Ogg pages with, from the format's description and with none of the reader's code. Not part of any plugin |
 | `tools/pack/` | `softaux-pack`: makes a built plugin module into a component and writes its package |
 | `equalizer/filters/` | `softaux-equalizer-filters`: the equalizer's ten peaking filters and pre-amplifier, with settings that are approached without a click. A plain Rust library with no dependencies |
 | `equalizer/plugin/` | The equalizer plugin: the DSP contract over the library, its `manifest.toml`, and its presets in `presets/` |
@@ -145,6 +146,13 @@ and these tests are what it is trusted by.
 The Ogg reader is tested on pages the tests write themselves, and on
 `support/ogg/tests/files/tone.opus`, a short file written by ffmpeg, against
 what `ffprobe` lists in it. `make.sh` beside it says how it was made.
+
+Short Opus files are committed in `opus/decoder/tests/files/`, encoded by
+ffmpeg from tones that `make.sh` beside them states; the tests work out the
+same tones to compare with, and put the files' packets together anew for
+what ffmpeg does not write: another gain, lost pages, headers that are
+refused. Ignored tests compare what the files decode to with what the
+`ffmpeg` program gives, which CI has.
 
 ### The DSD tests
 

@@ -2538,12 +2538,21 @@ dependencies = [
 [[package]]
 name = "softaux-ogg"
 version = "2.0.0"
+dependencies = [
+ "softaux-ogg-testing",
+]
+
+[[package]]
+name = "softaux-ogg-testing"
+version = "2.0.0"
 
 [[package]]
 name = "softaux-opus"
 version = "2.0.0"
 dependencies = [
  "opuscule",
+ "softaux-ogg",
+ "softaux-ogg-testing",
 ]
 
 [[package]]

@@ -10,6 +10,29 @@ pub const SAMPLE_RATE: u32 = 48_000;
 /// The most frames one packet can hold: 120 milliseconds.
 pub const MOST_FRAMES: usize = 5760;
 
+/// How many frames a packet holds, from its first bytes (RFC 6716,
+/// section 3.1). `None` for a packet that cannot be one.
+pub fn packet_frames(packet: &[u8]) -> Option<usize> {
+    let &toc = packet.first()?;
+    let configuration = toc >> 3;
+    // The length of one of the packet's Opus frames, at 48 kHz.
+    let frame = match configuration {
+        // SILK: 10, 20, 40 and 60 ms.
+        0..=11 => [480, 960, 1920, 2880][usize::from(configuration & 3)],
+        // Both: 10 and 20 ms.
+        12..=15 => [480, 960][usize::from(configuration & 1)],
+        // CELT: 2.5, 5, 10 and 20 ms.
+        _ => [120, 240, 480, 960][usize::from(configuration & 3)],
+    };
+    let count = match toc & 3 {
+        0 => 1,
+        1 | 2 => 2,
+        _ => usize::from(packet.get(1)? & 0x3f),
+    };
+    let frames = frame * count;
+    (count > 0 && frames <= MOST_FRAMES).then_some(frames)
+}
+
 /// How the channels of a stream are packed. A packet holds one or more Opus
 /// streams of one or two channels each, the ones with two first.
 #[derive(Debug, Clone, PartialEq, Eq)]

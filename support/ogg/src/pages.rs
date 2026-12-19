@@ -1,6 +1,6 @@
 //! Finding the pages of a file.
 
-use std::io::{ErrorKind, Read};
+use std::io::{ErrorKind, Read, Seek, SeekFrom};
 
 use crate::Error;
 use crate::crc;
@@ -155,8 +155,9 @@ impl<R: Read> Pages<R> {
         }))
     }
 
-    /// Where in the file the next byte to look at is.
-    fn offset(&self) -> u64 {
+    /// Where in the file the next byte to look at is: after the page given
+    /// last.
+    pub fn offset(&self) -> u64 {
         self.buffer_offset + self.start as u64
     }
 
@@ -190,5 +191,21 @@ impl<R: Read> Pages<R> {
             self.ended = read == 0;
         }
         Ok(true)
+    }
+}
+
+impl<R: Read + Seek> Pages<R> {
+    /// Goes on from another place in the file, which need not be where a
+    /// page begins: the next page is the first whole one from there. The
+    /// count of damaged pages starts again, since from a place inside a
+    /// page some of what follows looks like one and is not.
+    pub fn jump(&mut self, offset: u64) -> Result<(), Error> {
+        self.source.seek(SeekFrom::Start(offset))?;
+        self.buffer.clear();
+        self.start = 0;
+        self.buffer_offset = offset;
+        self.ended = false;
+        self.bad_pages = 0;
+        Ok(())
     }
 }

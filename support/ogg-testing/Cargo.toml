@@ -1,0 +1,12 @@
+[package]
+name = "softaux-ogg-testing"
+description = "What the tests of the Ogg reader and of the decoders over it write their Ogg pages with. Not part of any plugin"
+version = "2.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

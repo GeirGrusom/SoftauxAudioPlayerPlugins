@@ -1,7 +1,7 @@
 //! The packets of one stream, put together from its pages.
 
 use std::collections::VecDeque;
-use std::io::Read;
+use std::io::{Read, Seek};
 
 use crate::Error;
 use crate::pages::{Page, Pages};
@@ -73,7 +73,7 @@ impl<R: Read> Packets<R> {
             assembly: Assembly {
                 limit: MOST_PACKET_BYTES,
                 serial: None,
-                expected: 0,
+                expected: None,
                 partial: Vec::new(),
                 begun: false,
                 skipping: false,
@@ -114,12 +114,35 @@ impl<R: Read> Packets<R> {
     }
 }
 
+impl<R: Read + Seek> Packets<R> {
+    /// Goes on from another place in the file, which need not be where a
+    /// page begins, with the same stream. The first packet given is the
+    /// first that begins after that place; no gap is reported there.
+    pub fn jump(&mut self, offset: u64) -> Result<(), Error> {
+        self.pages.jump(offset)?;
+        self.assembly.expected = None;
+        self.assembly.drop_partial();
+        self.assembly.skipping = false;
+        self.assembly.ended = false;
+        self.assembly.events.clear();
+        Ok(())
+    }
+
+    /// The pages under the packets, of every stream, for looking around in
+    /// the file. After reading pages here, [`Self::jump`] says where the
+    /// packets go on from.
+    pub fn pages(&mut self) -> &mut Pages<R> {
+        &mut self.pages
+    }
+}
+
 /// The state between pages.
 struct Assembly {
     limit: usize,
     serial: Option<u32>,
-    /// The number the stream's next page should have.
-    expected: u32,
+    /// The number the stream's next page should have. `None` before the
+    /// first page, and after a jump.
+    expected: Option<u32>,
     /// The packet that is being put together.
     partial: Vec<u8>,
     /// True when `partial` is a packet that has begun and not ended.
@@ -137,18 +160,19 @@ impl Assembly {
         match self.serial {
             None => self.serial = Some(page.serial),
             Some(serial) if serial != page.serial => return,
-            Some(_) => {
-                if page.sequence != self.expected {
-                    self.events.push_back(Event::Gap(Gap {
-                        offset: page.offset,
-                        expected: self.expected,
-                        found: page.sequence,
-                    }));
-                    self.drop_partial();
-                }
-            }
+            Some(_) => {}
         }
-        self.expected = page.sequence.wrapping_add(1);
+        if let Some(expected) = self.expected
+            && page.sequence != expected
+        {
+            self.events.push_back(Event::Gap(Gap {
+                offset: page.offset,
+                expected,
+                found: page.sequence,
+            }));
+            self.drop_partial();
+        }
+        self.expected = Some(page.sequence.wrapping_add(1));
 
         if !page.continued {
             // Whatever was begun has no end.

@@ -2,6 +2,8 @@
 
 mod support;
 
+use std::io::Cursor;
+
 use softaux_ogg::{Event, Packet, Packets, TooLarge};
 use support::{NO_GRANULE, PageSpec, Piece, events, events_of, packets, pattern};
 
@@ -236,4 +238,97 @@ fn packet_above_the_limit_is_left_out_and_reported_with_the_limit() {
             }),
         ]
     );
+}
+
+/// Three pages of one packet each, the second packet ending in the third
+/// page, and the place of each page.
+fn pages_to_jump_in() -> (Vec<u8>, [u64; 3], [Vec<u8>; 3]) {
+    let data = [pattern(1, 40), pattern(60, 255 + 9), pattern(120, 60)];
+    let pages = [
+        PageSpec::new(STREAM, 0, &[Piece::End(&data[0])])
+            .granule(100)
+            .bytes(),
+        PageSpec::new(STREAM, 1, &[Piece::Open(&data[1][..255])])
+            .granule(NO_GRANULE)
+            .bytes(),
+        PageSpec::new(
+            STREAM,
+            2,
+            &[Piece::End(&data[1][255..]), Piece::End(&data[2])],
+        )
+        .granule(300)
+        .continued()
+        .bytes(),
+    ];
+    let second_at = pages[0].len() as u64;
+    let third_at = second_at + pages[1].len() as u64;
+    (pages.concat(), [0, second_at, third_at], data)
+}
+
+fn events_after_jump(file: &[u8], to: u64) -> Vec<Event> {
+    let mut reader = Packets::new(Cursor::new(file));
+    reader
+        .next_event()
+        .expect("the file is read")
+        .expect("the file has a first packet");
+    reader.jump(to).expect("the place is in the file");
+    let mut events = Vec::new();
+    while let Some(event) = reader.next_event().expect("the file is read") {
+        events.push(event);
+    }
+    events
+}
+
+// nornheim: SOFT-121/AC4
+#[test]
+fn jump_to_inside_a_page_goes_on_with_the_packets_of_the_next_page() {
+    let (file, [_, second_at, _], data) = pages_to_jump_in();
+
+    let events = events_after_jump(&file, 10);
+
+    assert_eq!(
+        events.first(),
+        Some(&Event::Packet(Packet {
+            data: data[1].clone(),
+            granule: None,
+            last: false,
+            page_offset: second_at + 255 + 28,
+        }))
+    );
+}
+
+// nornheim: SOFT-121/AC4
+#[test]
+fn jump_to_a_page_that_begins_inside_a_packet_gives_only_the_packets_that_begin_after() {
+    let (file, [_, _, third_at], data) = pages_to_jump_in();
+
+    let events = events_after_jump(&file, third_at);
+
+    assert_eq!(
+        events,
+        [Event::Packet(Packet {
+            data: data[2].clone(),
+            granule: Some(300),
+            last: false,
+            page_offset: third_at,
+        })]
+    );
+}
+
+// nornheim: SOFT-121/AC4
+#[test]
+fn pages_read_after_a_jump_are_given_with_their_place_in_the_file() {
+    let (file, [_, second_at, third_at], _) = pages_to_jump_in();
+    let mut reader = Packets::new(Cursor::new(file.as_slice()));
+    reader
+        .pages()
+        .jump(second_at - 5)
+        .expect("the place is in the file");
+
+    let mut found = Vec::new();
+    while let Some(page) = reader.pages().next_page().expect("the file is read") {
+        found.push((page.offset, page.sequence, page.granule));
+    }
+
+    assert_eq!(found, [(second_at, 1, None), (third_at, 2, Some(300))]);
 }

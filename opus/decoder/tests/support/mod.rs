@@ -3,6 +3,8 @@
 
 use std::path::{Path, PathBuf};
 
+pub mod files;
+
 /// The numbers of the test streams.
 pub const STREAMS: std::ops::RangeInclusive<u32> = 1..=12;
 

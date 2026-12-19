@@ -24,6 +24,7 @@ members = [
     "support/dsp",
     "support/id3",
     "support/ogg",
+    "support/ogg-testing",
     "tools/pack",
     "tests",
 ]
@@ -43,6 +44,7 @@ default-members = [
     "support/dsp",
     "support/id3",
     "support/ogg",
+    "support/ogg-testing",
     "tools/pack",
     "tests",
 ]
@@ -61,6 +63,8 @@ softaux-flac = { path = "flac/decoder" }
 softaux-mp3 = { path = "mp3/decoder" }
 softaux-dsp-support = { path = "support/dsp" }
 softaux-id3 = { path = "support/id3" }
+softaux-ogg = { path = "support/ogg" }
+softaux-ogg-testing = { path = "support/ogg-testing" }
 softaux-equalizer-filters = { path = "equalizer/filters" }
 softaux-pack = { path = "tools/pack" }
 softaux-scenes-motion = { path = "scenes/motion" }
