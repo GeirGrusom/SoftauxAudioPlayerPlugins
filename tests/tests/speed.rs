@@ -1,10 +1,11 @@
-//! How fast the packaged FLAC, MP3 and DSD plugins decode, and the packaged
+//! How fast the packaged FLAC, MP3, Opus and DSD plugins decode, and the packaged
 //! tempo and pitch plugin makes audio, inside the Plugin Host.
 //!
 //! Timing depends on the machine, so these are run on request:
 //!
 //! ```text
 //! ci/fetch-test-files.sh
+//! ci/fetch-opus-test-files.sh
 //! cargo test -p softaux-plugin-tests --test speed -- --ignored --nocapture
 //! ```
 
@@ -13,6 +14,7 @@ use std::io::Cursor;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use softaux_ogg_testing::{PageSpec, Piece};
 use softaux_plugin_host::decoder::{
     DecoderInstance, DecoderLimits, DecoderTimeLimits, OpenConfig, SourceHint,
 };
@@ -22,7 +24,7 @@ use softaux_plugin_host::host_state::Assets;
 use softaux_plugin_host::manifest::PluginKind;
 use softaux_plugin_host::package::{PackageLimits, read_package};
 use softaux_plugin_host::sandbox::{InstanceConfig, PluginRuntime};
-use softaux_plugin_tests::{DSD_PACKAGE, FLAC_PACKAGE, MP3_PACKAGE, TEMPO_PACKAGE};
+use softaux_plugin_tests::{DSD_PACKAGE, FLAC_PACKAGE, MP3_PACKAGE, OPUS_PACKAGE, TEMPO_PACKAGE};
 use wasmtime::component::Component;
 
 /// A file of the IETF test suite's standard set, by its number.
@@ -187,6 +189,114 @@ fn mp3_stereo_decodes_at_a_hundred_times_real_time_or_better() {
     let speed = mp3_times_real_time();
 
     assert!(speed >= 100.0, "{speed:.0} times real time");
+}
+
+/// One of the test streams of the Opus standard as an Opus file in stereo:
+/// the packets as they are, thirty to a page.
+fn opus_test_stream(number: u32) -> Vec<u8> {
+    const SERIAL: u32 = 0x0b05_0003;
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join(format!("../opus-test-files/testvector{number:02}.bit"));
+    let bytes = std::fs::read(&path)
+        .expect("the test streams are missing: run ci/fetch-opus-test-files.sh");
+    // Each packet is written as its length, four bytes that are not the
+    // packet's, and its bytes.
+    let mut packets = Vec::new();
+    let mut at = 0;
+    while at < bytes.len() {
+        let length = u32::from_be_bytes(bytes[at..at + 4].try_into().unwrap()) as usize;
+        packets.push(&bytes[at + 8..at + 8 + length]);
+        at += 8 + length;
+    }
+
+    // Version 1, two channels, nothing to leave out at the start, 48 kHz,
+    // no gain, and the layout of one stream.
+    let mut head = b"OpusHead\x01\x02\0\0".to_vec();
+    head.extend(48_000u32.to_le_bytes());
+    head.extend([0, 0, 0]);
+    let mut file = PageSpec::new(SERIAL, 0, &[Piece::End(&head)])
+        .first()
+        .bytes();
+    file.extend(PageSpec::new(SERIAL, 1, &[Piece::End(b"OpusTags\0\0\0\0\0\0\0\0")]).bytes());
+    let mut granule = 0;
+    for (index, group) in packets.chunks(30).enumerate() {
+        granule += group
+            .iter()
+            .map(|packet| softaux_opus::packet_frames(packet).unwrap_or(0) as u64)
+            .sum::<u64>();
+        let pieces: Vec<_> = group.iter().map(|packet| Piece::End(packet)).collect();
+        file.extend(
+            PageSpec::new(SERIAL, 2 + index as u32, &pieces)
+                .granule(granule)
+                .bytes(),
+        );
+    }
+    file
+}
+
+/// Decodes a test stream of the Opus standard to its end and returns how
+/// many times faster than it plays that was.
+fn opus_times_real_time(number: u32) -> f64 {
+    let file = opus_test_stream(number);
+    let package = read_package(Cursor::new(OPUS_PACKAGE), &PackageLimits::default()).unwrap();
+    let runtime = PluginRuntime::new(engine::new().unwrap()).unwrap();
+    let component = Component::new(runtime.engine(), &package.component).unwrap();
+    let mut decoder = DecoderInstance::new(
+        &runtime,
+        &component,
+        InstanceConfig {
+            kind: PluginKind::Decoder,
+            plugin: None,
+            memory_ceiling: package.manifest.memory_mib.unwrap() as usize * 1024 * 1024,
+            assets: Assets::none(),
+        },
+        DecoderLimits::default(),
+        DecoderTimeLimits::default(),
+    )
+    .unwrap();
+    let hint = SourceHint {
+        extension: Some("opus".into()),
+        media_type: None,
+    };
+    let config = OpenConfig {
+        output_sample_rate: 48_000,
+        output_channels: 2,
+        subsong: 0,
+        metadata_only: false,
+    };
+
+    let started = Instant::now();
+    let info = decoder
+        .open(Box::new(Cursor::new(file)), &hint, config, &[])
+        .unwrap();
+    let mut frames = 0u64;
+    loop {
+        let block = decoder.decode(4096).unwrap();
+        if block.is_empty() {
+            break;
+        }
+        frames += (block.len() / info.channels as usize) as u64;
+    }
+    let taken = started.elapsed().as_secs_f64();
+    let lasts = frames as f64 / f64::from(info.sample_rate);
+    let speed = lasts / taken;
+    println!(
+        "Opus test stream {number}: {lasts:.1} s of {} channels decoded in {:.0} ms: {speed:.0} times real time",
+        info.channels,
+        taken * 1000.0
+    );
+    speed
+}
+
+// nornheim: SOFT-123/AC2
+#[test]
+#[ignore = "a measurement, which depends on the machine"]
+fn slowest_opus_test_stream_decodes_in_stereo_at_a_hundred_times_real_time_or_better() {
+    // The twelve streams between them hold every mode of the format, at
+    // every bandwidth and packet length.
+    let slowest = (1..=12).map(opus_times_real_time).fold(f64::MAX, f64::min);
+
+    assert!(slowest >= 100.0, "{slowest:.0} times real time");
 }
 
 /// Converts `seconds` of DSD in two channels, at `times` the rate of

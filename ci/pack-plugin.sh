@@ -4,10 +4,11 @@
 #   ci/pack-plugin.sh NAME OUT_DIR [VERSION]
 #
 # NAME is the plugin's release name: dsd-decoder, equalizer, flac-decoder, mp3-decoder,
-# scenes, spectrum-analyser or tempo-and-pitch. The package is
+# opus-decoder, scenes, spectrum-analyser or tempo-and-pitch. The package is
 # written to OUT_DIR as NAME-<version>.softaux-plugin, where the version is
 # the one in the plugin's manifest, and its SHA-256 as the same name with
-# .sha256 added. With VERSION given, the script fails unless the manifest
+# .sha256 added, and the plugin's NOTICE, when it has one, as
+# NAME-<version>.NOTICE.txt. With VERSION given, the script fails unless the manifest
 # has that version: a release's tag must name what it releases.
 #
 # The same commit gives the same package wherever it is built: the paths of
@@ -27,6 +28,7 @@ case "$name" in
     equalizer) directory=equalizer; package=softaux-equalizer-plugin; module=softaux_equalizer_plugin ;;
     flac-decoder) directory=flac; package=softaux-flac-plugin; module=softaux_flac_plugin ;;
     mp3-decoder) directory=mp3; package=softaux-mp3-plugin; module=softaux_mp3_plugin ;;
+    opus-decoder) directory=opus; package=softaux-opus-plugin; module=softaux_opus_plugin ;;
     scenes) directory=scenes; package=softaux-scenes-plugin; module=softaux_scenes_plugin ;;
     spectrum-analyser) directory=spectrum; package=softaux-spectrum-plugin; module=softaux_spectrum_plugin ;;
     tempo-and-pitch) directory=tempo; package=softaux-tempo-plugin; module=softaux_tempo_plugin; flags=-Ctarget-feature=+simd128 ;;
@@ -53,4 +55,8 @@ file="$name-$version.softaux-plugin"
 cargo run --quiet --locked --package softaux-pack -- \
     "$target_dir/wasm32-unknown-unknown/release/$module.wasm" "$manifest" "$out/$file"
 (cd "$out" && sha256sum "$file" > "$file.sha256")
+# The licences of what a plugin holds of others' work go out beside it.
+if [ -f "$directory/plugin/NOTICE" ]; then
+    cp "$directory/plugin/NOTICE" "$out/$name-$version.NOTICE.txt"
+fi
 echo "$out/$file"

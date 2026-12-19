@@ -23,6 +23,10 @@ const PROBED: u64 = 4096;
 /// in this.
 const TAIL: u64 = 128 * 1024;
 
+/// The largest packet that is read: the tags, with the pictures in them.
+/// A larger one is passed over, and the file plays without its tags.
+const MOST_PACKET_BYTES: usize = 16 * 1024 * 1024;
+
 /// How many frames before the one asked for a seek begins to decode at:
 /// a second. An Opus decoder builds on what it decoded before, and RFC
 /// 7845 (section 4.6) asks for 80 ms or more. After 80 ms, of 399 seeks in
@@ -198,7 +202,7 @@ impl<R: Read + Seek> OpusFile<R> {
             return Err(Error::Unsupported("the file is not an Ogg file".into()));
         }
 
-        let mut packets = Packets::new(source);
+        let mut packets = Packets::new(source).with_packet_limit(MOST_PACKET_BYTES);
         packets.jump(0)?;
         let head = Self::head(&mut packets)?;
         // The end is looked at before anything more is read, since looking

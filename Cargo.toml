@@ -14,6 +14,7 @@ members = [
     "mp3/decoder",
     "mp3/plugin",
     "opus/decoder",
+    "opus/plugin",
     "scenes/motion",
     "scenes/plugin",
     "scenes/tentacles",
@@ -63,6 +64,7 @@ softaux-dsd = { path = "dsd/decoder" }
 softaux-dsd-testing = { path = "dsd/testing" }
 softaux-flac = { path = "flac/decoder" }
 softaux-mp3 = { path = "mp3/decoder" }
+softaux-opus = { path = "opus/decoder" }
 softaux-dsp-support = { path = "support/dsp" }
 softaux-id3 = { path = "support/id3" }
 softaux-ogg = { path = "support/ogg" }

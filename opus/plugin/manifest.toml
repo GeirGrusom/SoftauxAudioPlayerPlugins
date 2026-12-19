@@ -1,0 +1,21 @@
+[plugin]
+id = "org.softaux.decoder.opus"
+name = "Opus decoder"
+version = "2.0.0"
+kind = "decoder"
+api = "2.0"
+author = "Softaux"
+description = "Plays Opus files."
+
+# A file's tags may hold pictures of several megabytes, which are held
+# more than once while they are read.
+[limits]
+memory_mib = 96
+
+[decoder]
+extensions = ["opus"]
+media_types = ["audio/opus", "audio/ogg"]
+
+[[decoder.formats]]
+name = "Opus"
+description = "Opus in an Ogg file: mono, stereo and surround of up to eight channels"

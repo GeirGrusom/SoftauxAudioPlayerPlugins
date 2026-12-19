@@ -53,6 +53,7 @@ jobs:
           cargo clippy --release --target wasm32-unknown-unknown
           --package softaux-equalizer-plugin --package softaux-flac-plugin
           --package softaux-mp3-plugin --package softaux-dsd-plugin
+          --package softaux-opus-plugin
           --package softaux-spectrum-plugin --package softaux-tempo-plugin
           --package softaux-scenes-plugin
           --locked -- -D warnings
@@ -125,6 +126,7 @@ jobs:
           cargo build --release --target wasm32-unknown-unknown
           --package softaux-equalizer-plugin --package softaux-flac-plugin
           --package softaux-mp3-plugin --package softaux-dsd-plugin
+          --package softaux-opus-plugin
           --package softaux-spectrum-plugin --package softaux-tempo-plugin
           --package softaux-scenes-plugin
           --locked

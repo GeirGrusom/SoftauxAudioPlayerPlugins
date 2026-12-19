@@ -60,7 +60,7 @@ const SAME: f32 = 1.5 / 32768.0;
 
 macro_rules! same_as_ffmpeg {
     ($($test:ident: $file:literal,)*) => {$(
-        // nornheim: SOFT-120/AC3, SOFT-120/AC6
+        // nornheim: SOFT-120/AC3, SOFT-120/AC6, SOFT-123/AC3
         #[test]
         #[ignore = "needs the ffmpeg program"]
         fn $test() {

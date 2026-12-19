@@ -2558,6 +2558,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "softaux-opus-plugin"
+version = "2.0.0"
+dependencies = [
+ "softaux-opus",
+ "wit-bindgen",
+]
+
+[[package]]
 name = "softaux-pack"
 version = "2.0.0"
 dependencies = [
@@ -2600,6 +2608,9 @@ dependencies = [
  "softaux-dsd-testing",
  "softaux-equalizer-filters",
  "softaux-mp3",
+ "softaux-ogg",
+ "softaux-ogg-testing",
+ "softaux-opus",
  "softaux-pack",
  "softaux-plugin-host",
  "softaux-visualization-host",
