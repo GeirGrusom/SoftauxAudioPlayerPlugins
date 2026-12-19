@@ -13,6 +13,9 @@ use crate::{Error, Info};
 /// What an Ogg file begins with.
 const OGG: &[u8; 4] = b"OggS";
 
+/// What the packet of tags begins with.
+const TAGS: &[u8; 8] = b"OpusTags";
+
 /// How much of the start of a file `probe` reads. The first page of an
 /// Opus file is shorter than this.
 const PROBED: u64 = 4096;
@@ -21,6 +24,18 @@ const PROBED: u64 = 4096;
 /// A page is at most 65,307 bytes, so a file whose end is whole has one
 /// in this.
 const TAIL: u64 = 128 * 1024;
+
+/// How many frames before the one asked for a seek begins to decode at:
+/// a second. An Opus decoder builds on what it decoded before, and RFC
+/// 7845 (section 4.6) asks for 80 ms or more. After 80 ms, of 399 seeks in
+/// a song 26 were more than a hundredth of full scale from the same file
+/// decoded from its start; after a second all 399 were the same to the
+/// bit. A second of decoding costs a few milliseconds.
+const PRE_ROLL: u64 = 48_000;
+
+/// A seek halves the part of the file its page is in until the part is no
+/// larger than this, and reads its way through the rest.
+const SEEK_SCAN: u64 = 128 * 1024;
 
 /// The most packets taken for those of one page. A page holds at most 255;
 /// the limit is for a file whose pages say nothing of where they end.
@@ -70,8 +85,15 @@ pub struct OpusFile<R> {
     /// True after pages were lost, until the place of what follows is
     /// known.
     lost: bool,
+    /// The number of the stream in the file.
+    serial: u32,
+    /// How large the file is.
+    size: u64,
     /// The packets of the page being decoded.
     page: VecDeque<Packet>,
+    /// A packet that was read to see where it is, and belongs to the next
+    /// page that is taken.
+    read_ahead: Option<Packet>,
     /// Frames that are ready to be given, and how much of them has been.
     ready: Vec<f32>,
     given: usize,
@@ -104,7 +126,10 @@ impl PageOfPackets {
     }
 }
 
-fn next_page<R: Read>(packets: &mut Packets<R>) -> Result<Option<PageOfPackets>, Error> {
+fn next_page<R: Read>(
+    packets: &mut Packets<R>,
+    read_ahead: &mut Option<Packet>,
+) -> Result<Option<PageOfPackets>, Error> {
     let mut page = PageOfPackets {
         packets: VecDeque::new(),
         granule: None,
@@ -112,7 +137,11 @@ fn next_page<R: Read>(packets: &mut Packets<R>) -> Result<Option<PageOfPackets>,
         after_gap: false,
     };
     while page.packets.len() < MOST_PACKETS_IN_A_PAGE {
-        match packets.next_event()? {
+        let event = match read_ahead.take() {
+            Some(packet) => Some(Event::Packet(packet)),
+            None => packets.next_event()?,
+        };
+        match event {
             Some(Event::Packet(packet)) => {
                 page.granule = packet.granule;
                 page.last = packet.last;
@@ -177,23 +206,7 @@ impl<R: Read + Seek> OpusFile<R> {
         // there loses the place here.
         let serial = packets.serial().unwrap_or_default();
         let end = last_granule(&mut packets, serial, size)?;
-        packets.jump(0)?;
-        Self::head(&mut packets)?;
-
-        // The second packet is the tags. If it is lost, what stands there
-        // is audio.
-        let mut first = next_page(&mut packets)?;
-        if let Some(page) = &mut first
-            && page
-                .packets
-                .front()
-                .is_some_and(|packet| packet.data.starts_with(b"OpusTags"))
-        {
-            page.packets.pop_front();
-            if page.packets.is_empty() {
-                first = next_page(&mut packets)?;
-            }
-        }
+        let first = Self::first_page(&mut packets)?;
 
         let first_granule = first.as_ref().and_then(PageOfPackets::start).unwrap_or(0);
         let pre_skip = u64::from(head.pre_skip);
@@ -227,10 +240,35 @@ impl<R: Read + Seek> OpusFile<R> {
             silence: 0,
             overlap: 0,
             lost: false,
+            serial,
+            size,
             page: first.map(|page| page.packets).unwrap_or_default(),
+            read_ahead: None,
             ready: Vec::with_capacity(MOST_FRAMES * channels),
             given: 0,
         })
+    }
+
+    /// Goes to the start of the file and past its headers, and gives the
+    /// first page of audio.
+    fn first_page(packets: &mut Packets<R>) -> Result<Option<PageOfPackets>, Error> {
+        packets.jump(0)?;
+        Self::head(packets)?;
+        // The second packet is the tags. If it is lost, what stands there
+        // is audio.
+        let mut first = next_page(packets, &mut None)?;
+        if let Some(page) = &mut first
+            && page
+                .packets
+                .front()
+                .is_some_and(|packet| packet.data.starts_with(TAGS))
+        {
+            page.packets.pop_front();
+            if page.packets.is_empty() {
+                first = next_page(packets, &mut None)?;
+            }
+        }
+        Ok(first)
     }
 
     /// Reads the stream's first packet, which must be the Opus header.
@@ -256,9 +294,7 @@ impl<R: Read + Seek> OpusFile<R> {
     /// as silence of its length, so that what follows stays where it was.
     pub fn read(&mut self, out: &mut [f32]) -> Result<usize, Error> {
         if !self.audio {
-            return Err(Error::Invalid(
-                "the file was opened for its tags only".into(),
-            ));
+            return Err(tags_only());
         }
         let whole = out.len() - out.len() % self.channels;
         let out = &mut out[..whole];
@@ -274,6 +310,137 @@ impl<R: Read + Seek> OpusFile<R> {
             written += count;
         }
         Ok(written)
+    }
+
+    /// Moves to a frame, counted from the first one played, and returns
+    /// the frame reached: the one asked for, or the length when the frame
+    /// is beyond it.
+    ///
+    /// The page is found by halving the file. Decoding begins a second or
+    /// more before the frame, or at the start of the file, and what comes
+    /// before the frame is not given: an Opus decoder builds on what it
+    /// decoded before, and by then gives what it would have had it
+    /// decoded everything, or very nearly.
+    pub fn seek(&mut self, frame: u64) -> Result<u64, Error> {
+        if !self.audio {
+            return Err(tags_only());
+        }
+        let frame = frame.min(self.info.frames);
+        // Counted as `decoded` is.
+        let target = self.play_from_start() + frame;
+
+        let from = match target.checked_sub(PRE_ROLL) {
+            Some(latest) => self.page_ending_by(latest)?,
+            None => None,
+        };
+        self.page.clear();
+        self.read_ahead = None;
+        match from {
+            Some((offset, decoded)) => {
+                // From the page itself, so that a packet that begins in it
+                // and ends in the next is read whole. Its own packets end
+                // by where decoding begins, and are passed over.
+                self.packets.jump(offset)?;
+                self.lost = false;
+                loop {
+                    match self.packets.next_event()? {
+                        Some(Event::Packet(packet))
+                            if packet.page_offset <= offset || packet.data.starts_with(TAGS) => {}
+                        Some(Event::Packet(packet)) => {
+                            self.read_ahead = Some(packet);
+                            break;
+                        }
+                        Some(_) => self.lost = true,
+                        None => break,
+                    }
+                }
+                self.decoded = decoded;
+            }
+            None => {
+                self.page = Self::first_page(&mut self.packets)?
+                    .map(|page| page.packets)
+                    .unwrap_or_default();
+                self.lost = false;
+                self.decoded = 0;
+            }
+        }
+        self.decoder.reset();
+        self.silence = 0;
+        self.overlap = 0;
+        self.ready.clear();
+        self.given = 0;
+        self.play_from = target;
+        Ok(frame)
+    }
+
+    /// Where the first frame that is played is, counted as `decoded` is.
+    fn play_from_start(&self) -> u64 {
+        self.play_until - self.info.frames
+    }
+
+    /// The last page of the stream that ends at or before frame `latest`,
+    /// counted as `decoded` is: where in the file it begins, and the frame
+    /// it ends before. None when there is no such page.
+    fn page_ending_by(&mut self, latest: u64) -> Result<Option<(u64, u64)>, Error> {
+        let (serial, first_granule) = (self.serial, self.first_granule);
+        // The frame a page of the stream ends before, when it is at or
+        // before `latest`. The header pages of a file cut from a longer
+        // stream are before its first frame, and are not counted.
+        let ends_by = |granule: u64| {
+            granule
+                .checked_sub(first_granule)
+                .filter(|&end| end <= latest)
+        };
+        let pages = self.packets.pages();
+        let mut best = None;
+        let (mut low, mut high) = (0, self.size);
+        while high - low > SEEK_SCAN {
+            let middle = low + (high - low) / 2;
+            pages.jump(middle)?;
+            // The first page of the stream from the middle on that says
+            // where it is.
+            let mut found = None;
+            while let Some(page) = pages.next_page()? {
+                if page.offset >= high {
+                    break;
+                }
+                if page.serial == serial
+                    && let Some(granule) = page.granule
+                {
+                    found = Some((page.offset, granule));
+                    break;
+                }
+            }
+            match found {
+                Some((offset, granule)) => match ends_by(granule) {
+                    Some(end) => {
+                        best = Some((offset, end));
+                        low = pages.offset();
+                    }
+                    // A header page of a cut file: the audio is further on.
+                    None if granule < first_granule => low = pages.offset(),
+                    None => high = middle,
+                },
+                None => high = middle,
+            }
+        }
+        pages.jump(low)?;
+        while let Some(page) = pages.next_page()? {
+            if page.offset >= high {
+                break;
+            }
+            if page.serial == serial
+                && let Some(granule) = page.granule
+            {
+                match ends_by(granule) {
+                    Some(end) => best = Some((page.offset, end)),
+                    // A header page of a cut file: the audio is further on.
+                    None if granule < first_granule => {}
+                    None => break,
+                }
+            }
+        }
+        Ok(best)
     }
 
     /// Fills `ready` with the next frames that are played. False at the
@@ -301,7 +468,7 @@ impl<R: Read + Seek> OpusFile<R> {
     /// Takes the next page's packets, and works out how much is missing
     /// before them when pages were lost.
     fn turn_page(&mut self) -> Result<bool, Error> {
-        let Some(page) = next_page(&mut self.packets)? else {
+        let Some(page) = next_page(&mut self.packets, &mut self.read_ahead)? else {
             return Ok(false);
         };
         self.lost |= page.after_gap;
@@ -365,4 +532,8 @@ fn played(at: u64, frames: usize, play_from: u64, play_until: u64) -> (usize, us
     let from = play_from.saturating_sub(at).min(frames as u64) as usize;
     let until = play_until.saturating_sub(at).min(frames as u64) as usize;
     (from, until.max(from))
+}
+
+fn tags_only() -> Error {
+    Error::Invalid("the file was opened for its tags only".into())
 }
