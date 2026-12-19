@@ -25,6 +25,7 @@ members = [
     "support/id3",
     "support/ogg",
     "support/ogg-testing",
+    "support/vorbis-comment",
     "tools/pack",
     "tests",
 ]
@@ -45,6 +46,7 @@ default-members = [
     "support/id3",
     "support/ogg",
     "support/ogg-testing",
+    "support/vorbis-comment",
     "tools/pack",
     "tests",
 ]
@@ -65,6 +67,7 @@ softaux-dsp-support = { path = "support/dsp" }
 softaux-id3 = { path = "support/id3" }
 softaux-ogg = { path = "support/ogg" }
 softaux-ogg-testing = { path = "support/ogg-testing" }
+softaux-vorbis-comment = { path = "support/vorbis-comment" }
 softaux-equalizer-filters = { path = "equalizer/filters" }
 softaux-pack = { path = "tools/pack" }
 softaux-scenes-motion = { path = "scenes/motion" }

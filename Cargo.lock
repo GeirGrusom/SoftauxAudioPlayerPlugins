@@ -2505,6 +2505,7 @@ name = "softaux-flac"
 version = "2.0.0"
 dependencies = [
  "md-5",
+ "softaux-vorbis-comment",
 ]
 
 [[package]]
@@ -2553,6 +2554,7 @@ dependencies = [
  "opuscule",
  "softaux-ogg",
  "softaux-ogg-testing",
+ "softaux-vorbis-comment",
 ]
 
 [[package]]
@@ -2662,6 +2664,10 @@ dependencies = [
  "wasmtime",
  "wgpu",
 ]
+
+[[package]]
+name = "softaux-vorbis-comment"
+version = "2.0.0"
 
 [[package]]
 name = "spirv"

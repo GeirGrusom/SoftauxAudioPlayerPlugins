@@ -122,7 +122,7 @@ fn length_of_a_file_of_many_pages_is_what_its_last_page_states() {
     assert_eq!(open(&bytes).info().frames, frames);
 }
 
-// nornheim: SOFT-120/AC2
+// nornheim: SOFT-120/AC2, SOFT-122/AC5
 #[test]
 fn opening_a_long_file_reads_its_start_and_its_end_only() {
     let (bytes, _) = long_file();
@@ -159,7 +159,7 @@ fn audio_ends_with_the_last_frame_of_the_recording() {
     assert_eq!(audio.len(), 35_040);
 }
 
-// nornheim: SOFT-120/AC3
+// nornheim: SOFT-120/AC3, SOFT-122/AC5
 #[test]
 fn audio_of_a_file_opened_for_its_tags_is_refused() {
     let bytes = file("mono.opus");

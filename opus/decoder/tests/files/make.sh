@@ -42,3 +42,13 @@ encode "$(tone 6000):d=1" mono joined-second.opus -af atrim=start_sample=20741,a
 
 # Not Opus: Vorbis in the same container.
 encode "$(tone 1000):d=0.2" mono vorbis.ogg -c:a libvorbis -q:a 0
+
+# Tags, as ffmpeg writes them: it names the fields itself. The loudness
+# tags are Opus's own, in steps of 1/256 dB: minus five and plus one.
+encode "$(tone 1000):d=0.2" mono tagged.opus -c:a libopus -b:a 64k \
+    -metadata title="Sång" -metadata artist="The Artist" \
+    -metadata album="The Album" -metadata album_artist="The Album Artist" \
+    -metadata date="2024-03-01" -metadata genre="Metal" \
+    -metadata track="3/12" -metadata disc="1/2" \
+    -metadata comment="A note" \
+    -metadata R128_TRACK_GAIN="-1280" -metadata R128_ALBUM_GAIN="256"

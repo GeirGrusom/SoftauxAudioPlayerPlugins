@@ -16,6 +16,7 @@ publish.workspace = true
 # --include-ignored, before taking another.
 opuscule = "=0.2.2"
 softaux-ogg.workspace = true
+softaux-vorbis-comment.workspace = true
 
 [dev-dependencies]
 softaux-ogg-testing.workspace = true

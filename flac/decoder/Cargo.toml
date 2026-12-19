@@ -8,6 +8,9 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+[dependencies]
+softaux-vorbis-comment.workspace = true
+
 [dev-dependencies]
 # The audio checksum FLAC files carry, which the tests compare with.
 md-5 = "0.10"

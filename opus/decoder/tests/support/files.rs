@@ -166,3 +166,63 @@ pub fn strongest_tone(audio: &[f32], tones: &[f64]) -> f64 {
         .max_by(|&a, &b| strength(a).total_cmp(&strength(b)))
         .expect("there are tones to choose from")
 }
+
+/// A packet of tags with these comments, each written `FIELD=value`.
+pub fn tags_packet(comments: &[&str]) -> Vec<u8> {
+    let mut packet = b"OpusTags".to_vec();
+    let vendor = b"the tests";
+    packet.extend((vendor.len() as u32).to_le_bytes());
+    packet.extend(vendor);
+    packet.extend((comments.len() as u32).to_le_bytes());
+    for comment in comments {
+        packet.extend((comment.len() as u32).to_le_bytes());
+        packet.extend(comment.as_bytes());
+    }
+    packet
+}
+
+/// A FLAC picture block, which is what a picture in the tags is.
+pub fn picture_block(
+    picture_type: u32,
+    media_type: &str,
+    description: &str,
+    data: &[u8],
+) -> Vec<u8> {
+    let mut block = picture_type.to_be_bytes().to_vec();
+    block.extend((media_type.len() as u32).to_be_bytes());
+    block.extend(media_type.as_bytes());
+    block.extend((description.len() as u32).to_be_bytes());
+    block.extend(description.as_bytes());
+    // Width, height, colour depth and number of colours: not stated.
+    block.extend([0; 16]);
+    block.extend((data.len() as u32).to_be_bytes());
+    block.extend(data);
+    block
+}
+
+/// Bytes as base64, with padding.
+pub fn base64(bytes: &[u8]) -> String {
+    const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut text = String::new();
+    for group in bytes.chunks(3) {
+        let bits = group
+            .iter()
+            .fold(0u32, |bits, &byte| bits << 8 | u32::from(byte))
+            << (8 * (3 - group.len()));
+        for letter in 0..4 {
+            text.push(if letter <= group.len() {
+                char::from(LETTERS[(bits >> (18 - 6 * letter) & 63) as usize])
+            } else {
+                '='
+            });
+        }
+    }
+    text
+}
+
+/// `mono.opus` with other tags.
+pub fn with_tags(comments: &[&str]) -> Vec<u8> {
+    let mut parts = parts(&file("mono.opus"));
+    parts.tags = tags_packet(comments);
+    pages(&parts, 10, frames_in(&parts.audio)).concat()
+}

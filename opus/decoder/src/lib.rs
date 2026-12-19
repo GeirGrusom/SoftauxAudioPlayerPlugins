@@ -3,19 +3,21 @@
 //! The decoding of a packet is the `opuscule` crate's, and the reading of
 //! the Ogg container the `softaux-ogg` crate's. What is here is what the
 //! player needs around them: whether a file is Opus ([`probe`]), and the
-//! file ([`OpusFile`]) with its format, its exact length, and its audio
-//! without what the encoder added at either end.
+//! file ([`OpusFile`]) with its format, its exact length, its tags and
+//! pictures, and its audio without what the encoder added at either end.
 //!
 //! Design: "Opus Decoder Design" in Nornheim Architect.
 
 mod file;
 mod head;
 mod packets;
+mod tags;
 
 use std::io;
 
 pub use file::{OpusFile, probe};
 pub use packets::{Layout, MOST_FRAMES, PacketDecoder, PacketError, SAMPLE_RATE, packet_frames};
+pub use softaux_vorbis_comment::{Picture, Tag};
 
 /// Why a file could not be opened or decoded.
 #[derive(Debug)]

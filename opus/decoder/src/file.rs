@@ -8,13 +8,11 @@ use softaux_ogg::{Event, Packet, Packets};
 
 use crate::head::{self, Head};
 use crate::packets::{MOST_FRAMES, PacketDecoder, SAMPLE_RATE, packet_frames};
-use crate::{Error, Info};
+use crate::tags::{self, Tags};
+use crate::{Error, Info, Picture, Tag};
 
 /// What an Ogg file begins with.
 const OGG: &[u8; 4] = b"OggS";
-
-/// What the packet of tags begins with.
-const TAGS: &[u8; 8] = b"OpusTags";
 
 /// How much of the start of a file `probe` reads. The first page of an
 /// Opus file is shorter than this.
@@ -62,6 +60,7 @@ pub struct OpusFile<R> {
     packets: Packets<R>,
     decoder: PacketDecoder,
     info: Info,
+    tags: Tags,
     channels: usize,
     gain: f32,
     /// False when the file was opened for what it says of itself only.
@@ -206,7 +205,10 @@ impl<R: Read + Seek> OpusFile<R> {
         // there loses the place here.
         let serial = packets.serial().unwrap_or_default();
         let end = last_granule(&mut packets, serial, size)?;
-        let first = Self::first_page(&mut packets)?;
+        let (tags, first) = Self::first_page(&mut packets)?;
+        let tags = tags
+            .map(|packet| tags::read(&packet.data))
+            .unwrap_or_default();
 
         let first_granule = first.as_ref().and_then(PageOfPackets::start).unwrap_or(0);
         let pre_skip = u64::from(head.pre_skip);
@@ -230,6 +232,7 @@ impl<R: Read + Seek> OpusFile<R> {
                 frames,
                 bit_rate,
             },
+            tags,
             channels,
             gain: head.gain,
             audio: !tags_only,
@@ -251,24 +254,27 @@ impl<R: Read + Seek> OpusFile<R> {
 
     /// Goes to the start of the file and past its headers, and gives the
     /// first page of audio.
-    fn first_page(packets: &mut Packets<R>) -> Result<Option<PageOfPackets>, Error> {
+    fn first_page(
+        packets: &mut Packets<R>,
+    ) -> Result<(Option<Packet>, Option<PageOfPackets>), Error> {
         packets.jump(0)?;
         Self::head(packets)?;
         // The second packet is the tags. If it is lost, what stands there
         // is audio.
         let mut first = next_page(packets, &mut None)?;
+        let mut tags = None;
         if let Some(page) = &mut first
             && page
                 .packets
                 .front()
-                .is_some_and(|packet| packet.data.starts_with(TAGS))
+                .is_some_and(|packet| packet.data.starts_with(tags::MAGIC))
         {
-            page.packets.pop_front();
+            tags = page.packets.pop_front();
             if page.packets.is_empty() {
                 first = next_page(packets, &mut None)?;
             }
         }
-        Ok(first)
+        Ok((tags, first))
     }
 
     /// Reads the stream's first packet, which must be the Opus header.
@@ -283,6 +289,17 @@ impl<R: Read + Seek> OpusFile<R> {
 
     pub fn info(&self) -> Info {
         self.info
+    }
+
+    /// The tags, in the order the file has them, under the player's
+    /// standard keys where there is one. Opus's own loudness tags are
+    /// given as ReplayGain.
+    pub fn tags(&self) -> &[Tag] {
+        &self.tags.tags
+    }
+
+    pub fn pictures(&self) -> &[Picture] {
+        &self.tags.pictures
     }
 
     /// Decodes into `out`, one value for each channel in turn, and returns
@@ -345,7 +362,8 @@ impl<R: Read + Seek> OpusFile<R> {
                 loop {
                     match self.packets.next_event()? {
                         Some(Event::Packet(packet))
-                            if packet.page_offset <= offset || packet.data.starts_with(TAGS) => {}
+                            if packet.page_offset <= offset
+                                || packet.data.starts_with(tags::MAGIC) => {}
                         Some(Event::Packet(packet)) => {
                             self.read_ahead = Some(packet);
                             break;
@@ -358,6 +376,7 @@ impl<R: Read + Seek> OpusFile<R> {
             }
             None => {
                 self.page = Self::first_page(&mut self.packets)?
+                    .1
                     .map(|page| page.packets)
                     .unwrap_or_default();
                 self.lost = false;
