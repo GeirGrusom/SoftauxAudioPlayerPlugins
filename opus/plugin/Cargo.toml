@@ -1,0 +1,19 @@
+[package]
+name = "softaux-opus-plugin"
+description = "The Opus decoder plugin for the Softaux Audio Player"
+version = "2.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+softaux-opus.workspace = true
+wit-bindgen.workspace = true
+
+[lints]
+workspace = true

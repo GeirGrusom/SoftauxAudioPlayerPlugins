@@ -51,3 +51,6 @@ Thumbs.db
 
 # MP3 test files fetched by ci/fetch-mp3-test-files.sh
 /mp3-test-files/
+
+# Opus test streams fetched by ci/fetch-opus-test-files.sh
+/opus-test-files/

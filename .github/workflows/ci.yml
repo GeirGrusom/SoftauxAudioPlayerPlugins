@@ -53,6 +53,7 @@ jobs:
           cargo clippy --release --target wasm32-unknown-unknown
           --package softaux-equalizer-plugin --package softaux-flac-plugin
           --package softaux-mp3-plugin --package softaux-dsd-plugin
+          --package softaux-opus-plugin
           --package softaux-spectrum-plugin --package softaux-tempo-plugin
           --package softaux-scenes-plugin
           --locked -- -D warnings
@@ -78,6 +79,12 @@ jobs:
           path: mp3-test-files
           key: mp3-test-files-${{ hashFiles('ci/fetch-mp3-test-files.sh') }}
       - run: ci/fetch-mp3-test-files.sh
+      # The test streams of the Opus standard, the same way.
+      - uses: actions/cache@v4
+        with:
+          path: opus-test-files
+          key: opus-test-files-${{ hashFiles('ci/fetch-opus-test-files.sh') }}
+      - run: ci/fetch-opus-test-files.sh
       # Everything, with the tests that need the files above. The speed
       # measurements are left out: a shared runner's timing says little.
       # The tests run through a script that also writes their results as TRX
@@ -86,7 +93,9 @@ jobs:
       - run: >-
           python3 ci/test-trx.py TestResults/decoder.trx
           --locked --no-fail-fast --package softaux-flac --package softaux-mp3
+          --package softaux-opus
           --package softaux-dsd --package softaux-dsd-testing --package softaux-id3
+          --package softaux-ogg
           --package softaux-pack
           --package softaux-spectrum-levels --package softaux-equalizer-filters
           --package softaux-tempo-vocoder --package softaux-dsp-support
@@ -117,6 +126,7 @@ jobs:
           cargo build --release --target wasm32-unknown-unknown
           --package softaux-equalizer-plugin --package softaux-flac-plugin
           --package softaux-mp3-plugin --package softaux-dsd-plugin
+          --package softaux-opus-plugin
           --package softaux-spectrum-plugin --package softaux-tempo-plugin
           --package softaux-scenes-plugin
           --locked

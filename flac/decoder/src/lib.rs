@@ -14,12 +14,11 @@ mod crc;
 mod frame;
 mod metadata;
 mod reader;
-mod tags;
 
 pub use frame::{Block, ChannelAssignment, FrameError, FrameHeader, parse_frame_header};
-pub use metadata::{Metadata, Picture, SeekPoint, StreamInfo, is_flac, read_metadata};
+pub use metadata::{Metadata, SeekPoint, StreamInfo, is_flac, read_metadata};
 pub use reader::{Damage, Reader};
-pub use tags::{Tag, standard_key};
+pub use softaux_vorbis_comment::{Picture, Tag, standard_key};
 
 /// Why a stream could not be opened or decoded.
 #[derive(Debug)]

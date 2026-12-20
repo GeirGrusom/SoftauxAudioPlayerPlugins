@@ -13,6 +13,8 @@ members = [
     "flac/plugin",
     "mp3/decoder",
     "mp3/plugin",
+    "opus/decoder",
+    "opus/plugin",
     "scenes/motion",
     "scenes/plugin",
     "scenes/tentacles",
@@ -22,6 +24,9 @@ members = [
     "tempo/vocoder",
     "support/dsp",
     "support/id3",
+    "support/ogg",
+    "support/ogg-testing",
+    "support/vorbis-comment",
     "tools/pack",
     "tests",
 ]
@@ -33,12 +38,16 @@ default-members = [
     "equalizer/filters",
     "flac/decoder",
     "mp3/decoder",
+    "opus/decoder",
     "scenes/motion",
     "scenes/tentacles",
     "spectrum/levels",
     "tempo/vocoder",
     "support/dsp",
     "support/id3",
+    "support/ogg",
+    "support/ogg-testing",
+    "support/vorbis-comment",
     "tools/pack",
     "tests",
 ]
@@ -55,8 +64,12 @@ softaux-dsd = { path = "dsd/decoder" }
 softaux-dsd-testing = { path = "dsd/testing" }
 softaux-flac = { path = "flac/decoder" }
 softaux-mp3 = { path = "mp3/decoder" }
+softaux-opus = { path = "opus/decoder" }
 softaux-dsp-support = { path = "support/dsp" }
 softaux-id3 = { path = "support/id3" }
+softaux-ogg = { path = "support/ogg" }
+softaux-ogg-testing = { path = "support/ogg-testing" }
+softaux-vorbis-comment = { path = "support/vorbis-comment" }
 softaux-equalizer-filters = { path = "equalizer/filters" }
 softaux-pack = { path = "tools/pack" }
 softaux-scenes-motion = { path = "scenes/motion" }

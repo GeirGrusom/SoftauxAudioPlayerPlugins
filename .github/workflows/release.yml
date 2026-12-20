@@ -2,7 +2,8 @@ name: Release
 
 # Makes a release of one plugin when a tag naming it is pushed, such as
 # flac-decoder-v2.0.0. The release holds the plugin package and its SHA-256,
-# which is what the player's build downloads and checks. Nothing else starts
+# which is what the player's build downloads and checks, and the licences of
+# what the plugin holds of others' work, when it holds any. Nothing else starts
 # this workflow, and it changes nothing but the release it makes.
 on:
   push:
@@ -44,8 +45,15 @@ jobs:
           path: mp3-test-files
           key: mp3-test-files-${{ hashFiles('ci/fetch-mp3-test-files.sh') }}
       - run: ci/fetch-mp3-test-files.sh
+      # The test streams of the Opus standard, the same way.
+      - uses: actions/cache@v4
+        with:
+          path: opus-test-files
+          key: opus-test-files-${{ hashFiles('ci/fetch-opus-test-files.sh') }}
+      - run: ci/fetch-opus-test-files.sh
       - run: >-
           cargo test --locked --package softaux-flac --package softaux-mp3
+          --package softaux-opus --package softaux-ogg
           --package softaux-dsd --package softaux-dsd-testing --package softaux-id3
           --package softaux-pack
           --package softaux-spectrum-levels --package softaux-equalizer-filters

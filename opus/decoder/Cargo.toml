@@ -1,0 +1,25 @@
+[package]
+name = "softaux-opus"
+description = "Opus audio for the Softaux Opus decoder plugin, around the opuscule decoder"
+version = "2.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The decoding of Opus packets: a translation of the reference decoder to
+# safe Rust. Most of it was written by an AI agent, as its README says, so
+# what it gives is trusted only as far as tests/conformance.rs and
+# tests/damage.rs go. Pinned to one version: run both again, with
+# --include-ignored, before taking another.
+opuscule = "=0.2.2"
+softaux-ogg.workspace = true
+softaux-vorbis-comment.workspace = true
+
+[dev-dependencies]
+softaux-ogg-testing.workspace = true
+
+[lints]
+workspace = true

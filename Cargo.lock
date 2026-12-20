@@ -1843,6 +1843,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
+name = "opuscule"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "418827b94acaa183462024021324b6e733086466375604eb60e584c7acd4462c"
+
+[[package]]
 name = "ordered-float"
 version = "5.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2499,6 +2505,7 @@ name = "softaux-flac"
 version = "2.0.0"
 dependencies = [
  "md-5",
+ "softaux-vorbis-comment",
 ]
 
 [[package]]
@@ -2526,6 +2533,35 @@ name = "softaux-mp3-plugin"
 version = "2.0.0"
 dependencies = [
  "softaux-mp3",
+ "wit-bindgen",
+]
+
+[[package]]
+name = "softaux-ogg"
+version = "2.0.0"
+dependencies = [
+ "softaux-ogg-testing",
+]
+
+[[package]]
+name = "softaux-ogg-testing"
+version = "2.0.0"
+
+[[package]]
+name = "softaux-opus"
+version = "2.0.0"
+dependencies = [
+ "opuscule",
+ "softaux-ogg",
+ "softaux-ogg-testing",
+ "softaux-vorbis-comment",
+]
+
+[[package]]
+name = "softaux-opus-plugin"
+version = "2.0.0"
+dependencies = [
+ "softaux-opus",
  "wit-bindgen",
 ]
 
@@ -2572,6 +2608,9 @@ dependencies = [
  "softaux-dsd-testing",
  "softaux-equalizer-filters",
  "softaux-mp3",
+ "softaux-ogg",
+ "softaux-ogg-testing",
+ "softaux-opus",
  "softaux-pack",
  "softaux-plugin-host",
  "softaux-visualization-host",
@@ -2636,6 +2675,10 @@ dependencies = [
  "wasmtime",
  "wgpu",
 ]
+
+[[package]]
+name = "softaux-vorbis-comment"
+version = "2.0.0"
 
 [[package]]
 name = "spirv"

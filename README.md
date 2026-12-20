@@ -9,6 +9,7 @@ build plugins.
 | --- | --- |
 | FLAC decoder | Decodes, seeks to an exact sample, reads tags and cover art, and plays through damage. Released as `flac-decoder-v2.0.0` |
 | MP3 decoder | Decodes MPEG-1, MPEG-2 and MPEG-2.5 Layer III, cuts the silence an encoder adds so that albums play without gaps, and reads ID3 tags and cover art. Seeks to an exact sample, except far into a part of a long file that has not been played, where it goes to a place worked out from the file's size. Released as `mp3-decoder-v2.0.0` |
+| Opus decoder | Plays Opus in Ogg files: mono, stereo and surround of up to eight channels, at the exact length, so that albums play without gaps. Seeks to an exact frame, reads tags and cover art, gives Opus's own loudness tags as ReplayGain, and plays through damage. Of a file of several streams one after another it plays the first. Not released yet: to be `opus-decoder-v2.0.0` |
 | DSD decoder | Plays DSD recordings in DSF files, DSD64 to DSD512, as PCM: the bits are low-pass filtered and brought to 88.2 kHz, or to 176.4 or 352.8 kHz by its one setting, with no gain, so that DSD plays 6 dB below a CD of the same music. Seeks to an exact frame, and reads the ID3 tag and cover art. Not released yet |
 | Equalizer | A DSP effect: a graphic equalizer of ten bands an octave apart and a pre-amplifier, with ten presets. Released as `equalizer-v2.0.0` |
 | Scenes | A visualizer: scenes that move with the music. The first is a bunch of glowing tentacles that grow from one point and sway with what plays. Not released yet |
@@ -29,12 +30,17 @@ Everything is licensed under GPL-3.0-only, like the player. See `LICENSE`.
 | `wit/` | A copy of the player's plugin interface. See below |
 | `flac/decoder/` | `softaux-flac`: the FLAC decoder as a plain Rust library, written from RFC 9639, with no dependencies. Builds and is tested natively |
 | `flac/plugin/` | The FLAC plugin: the decoder contract over the library, and its `manifest.toml` |
-| `mp3/decoder/` | `softaux-mp3`: what the player needs of an MP3 file around its decoding: whether a file is MP3, its ID3 tags and pictures, its format and its length, playing it without what the encoder added, and seeking. The decoding of an MP3 frame is the [`nanomp3`](https://crates.io/crates/nanomp3) crate's, a port of minimp3 to safe Rust (MIT or Apache-2.0), which is this repository's one codec dependency. Builds and is tested natively |
+| `mp3/decoder/` | `softaux-mp3`: what the player needs of an MP3 file around its decoding: whether a file is MP3, its ID3 tags and pictures, its format and its length, playing it without what the encoder added, and seeking. The decoding of an MP3 frame is the [`nanomp3`](https://crates.io/crates/nanomp3) crate's, a port of minimp3 to safe Rust (MIT or Apache-2.0), which with `opuscule` below is all this repository takes of codecs from others. Builds and is tested natively |
 | `mp3/plugin/` | The MP3 plugin: the decoder contract over the library, and its `manifest.toml` |
+| `opus/decoder/` | `softaux-opus`: what the player needs of an Opus file around its decoding: whether a file is Opus, its format and its exact length, its tags and pictures, playing it without what the encoder added, with the header's gain applied and surround channels in the player's order, and seeking to the frame. The decoding of an Opus packet is the [`opuscule`](https://crates.io/crates/opuscule) crate's, a translation of the reference decoder to safe Rust (MPL-2.0, and the reference decoder's BSD licence). Builds and is tested natively |
+| `opus/plugin/` | The Opus plugin: the decoder contract over the library, its `manifest.toml`, and `NOTICE`, the licences of `opuscule` and of the reference decoder it was translated from, which a release holds beside the package |
 | `dsd/decoder/` | `softaux-dsd`: the DSF file, written from Sony's specification, and the conversion of DSD to PCM: a first filter that takes the bits a byte at a time through tables, and filters that halve the rate after it, all worked out from what is asked of them when a file is opened. A plain Rust library whose one dependency is the ID3 reader. Builds and is tested natively |
 | `dsd/plugin/` | The DSD plugin: the decoder contract over the library, and its `manifest.toml`. Built with WebAssembly's vector instructions (`simd128`), by `ci/pack-plugin.sh` and by the tests alike |
 | `dsd/testing/` | `softaux-dsd-testing`: what the DSD tests make their files with, a sigma-delta modulator and a DSF writer. Not part of any plugin |
 | `support/id3/` | `softaux-id3`: ID3 tags, versions 1 and 2, as the player's standard tag keys and pictures. The MP3 and the DSD decoder read their tags with it |
+| `support/vorbis-comment/` | `softaux-vorbis-comment`: Vorbis comments as the player's standard tag keys, and the picture block that goes with them. The FLAC and the Opus decoder read their tags with it, so a field has the same key in both |
+| `support/ogg/` | `softaux-ogg`: the Ogg container read as pages and as the packets of one stream, past damaged and missing pages. It knows nothing of what the packets hold; the Opus decoder reads its files with it |
+| `support/ogg-testing/` | `softaux-ogg-testing`: what the tests of the Ogg reader and of the Opus decoder write their Ogg pages with, from the format's description and with none of the reader's code. Not part of any plugin |
 | `tools/pack/` | `softaux-pack`: makes a built plugin module into a component and writes its package |
 | `equalizer/filters/` | `softaux-equalizer-filters`: the equalizer's ten peaking filters and pre-amplifier, with settings that are approached without a click. A plain Rust library with no dependencies |
 | `equalizer/plugin/` | The equalizer plugin: the DSP contract over the library, its `manifest.toml`, and its presets in `presets/` |
@@ -124,6 +130,33 @@ cargo test -p softaux-mp3 -- --include-ignored
 
 CI fetches them, installs `mpg123` and runs them all.
 
+### The Opus test files
+
+The Opus decoding is tested against the test streams of the Opus standard
+and the reference decoder's audio for each, with the comparison the standard
+defines. They are 75 MB to download, checked against the sums in RFC 8251,
+and not committed:
+
+```sh
+ci/fetch-opus-test-files.sh      # into opus-test-files/
+cargo test -p softaux-opus -- --include-ignored
+```
+
+CI fetches them and runs the tests. Run them before taking another version
+of `opuscule`: most of it was written by an AI agent, as its README says,
+and these tests are what it is trusted by.
+
+The Ogg reader is tested on pages the tests write themselves, and on
+`support/ogg/tests/files/tone.opus`, a short file written by ffmpeg, against
+what `ffprobe` lists in it. `make.sh` beside it says how it was made.
+
+Short Opus files are committed in `opus/decoder/tests/files/`, encoded by
+ffmpeg from tones that `make.sh` beside them states; the tests work out the
+same tones to compare with, and put the files' packets together anew for
+what ffmpeg does not write: another gain, lost pages, headers that are
+refused. Ignored tests compare what the files decode to with what the
+`ffmpeg` program gives, which CI has.
+
 ### The DSD tests
 
 No DSD is committed. The tests make it, from sines, with the sigma-delta
@@ -149,10 +182,15 @@ Measured through the Plugin Host, with the packaged plugin, on an AMD Ryzen 9
 | MP3, 128 kbit/s, 44.1 kHz, stereo (2026-12-12) | about 550 times real time |
 | DSD64, stereo, to 88.2 kHz (2026-12-13) | about 85 times real time |
 | DSD256, stereo, to 88.2 kHz (2026-12-13) | about 23 times real time |
+| Opus, the test streams of the standard, in stereo (2026-12-19) | 123 to 438 times real time |
 
 ```sh
 cargo test -p softaux-plugin-tests --test speed -- --ignored --nocapture
 ```
+
+The Opus figures need the test streams, fetched by
+`ci/fetch-opus-test-files.sh`. A song of six minutes at 128 kbit/s in stereo
+was decoded at about 155 times real time.
 
 ### Test results in Nornheim
 
@@ -189,7 +227,9 @@ git push origin flac-decoder-v2.0.0
 The Release workflow then builds and packs the plugin, runs the tests, and
 creates a release holding `flac-decoder-2.0.0.softaux-plugin` and its
 SHA-256. It fails if the version in the tag is not the version in the
-plugin's `manifest.toml`. The player's build downloads the package of the
+plugin's `manifest.toml`. A plugin that holds work of others under a licence
+that asks for its notice, which the Opus decoder does, has a `NOTICE` beside
+its manifest, and the release holds that too. The player's build downloads the package of the
 release its repository names and checks it against the SHA-256 recorded
 there.
 
