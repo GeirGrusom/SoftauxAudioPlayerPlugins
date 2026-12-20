@@ -22,6 +22,8 @@ softaux-ogg-testing.workspace = true
 softaux-opus.workspace = true
 softaux-plugin-host.workspace = true
 softaux-visualization-host.workspace = true
+softaux-wav.workspace = true
+softaux-wav-testing.workspace = true
 wasmtime.workspace = true
 wgpu.workspace = true
 

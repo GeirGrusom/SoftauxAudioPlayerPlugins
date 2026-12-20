@@ -11,7 +11,7 @@ const WASM_TARGET: &str = "wasm32-unknown-unknown";
 /// Package, directory under the repository, module Cargo builds, the name
 /// of the package file, and the flags the compiler is given for it, which
 /// are those `ci/pack-plugin.sh` gives it.
-const PLUGINS: [(&str, &str, &str, &str, &str); 8] = [
+const PLUGINS: [(&str, &str, &str, &str, &str); 9] = [
     (
         "softaux-flac-plugin",
         "flac",
@@ -40,6 +40,13 @@ const PLUGINS: [(&str, &str, &str, &str, &str); 8] = [
         "opus",
         "softaux_opus_plugin",
         "opus-decoder",
+        "",
+    ),
+    (
+        "softaux-wav-plugin",
+        "wav",
+        "softaux_wav_plugin",
+        "wav-decoder",
         "",
     ),
     (
@@ -91,6 +98,7 @@ fn main() {
         "equalizer",
         "tempo",
         "support",
+        "wav",
     ] {
         println!(
             "cargo::rerun-if-changed={}",

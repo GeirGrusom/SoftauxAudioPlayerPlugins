@@ -1,4 +1,4 @@
-//! How fast the packaged FLAC, MP3, Opus and DSD plugins decode, and the packaged
+//! How fast the packaged FLAC, MP3, Opus, DSD and WAV plugins decode, and the packaged
 //! tempo and pitch plugin makes audio, inside the Plugin Host.
 //!
 //! Timing depends on the machine, so these are run on request:
@@ -24,7 +24,9 @@ use softaux_plugin_host::host_state::Assets;
 use softaux_plugin_host::manifest::PluginKind;
 use softaux_plugin_host::package::{PackageLimits, read_package};
 use softaux_plugin_host::sandbox::{InstanceConfig, PluginRuntime};
-use softaux_plugin_tests::{DSD_PACKAGE, FLAC_PACKAGE, MP3_PACKAGE, OPUS_PACKAGE, TEMPO_PACKAGE};
+use softaux_plugin_tests::{
+    DSD_PACKAGE, FLAC_PACKAGE, MP3_PACKAGE, OPUS_PACKAGE, TEMPO_PACKAGE, WAV_PACKAGE,
+};
 use wasmtime::component::Component;
 
 /// A file of the IETF test suite's standard set, by its number.
@@ -501,4 +503,71 @@ fn slowest_call_with_stereo_raised_an_octave_takes_a_quarter_of_the_time_its_aud
     let worst = tempo_and_pitch(1.0, 12.0).worst_call;
 
     assert!(worst <= 0.25, "{:.0} % of the time", worst * 100.0);
+}
+
+/// Decodes `seconds` of 24-bit audio at 96 kHz in two channels to its end
+/// and returns how many times faster than it plays that was. The samples
+/// are a pattern: they are turned into float the same way whatever they
+/// are.
+fn wav_times_real_time(seconds: u32) -> f64 {
+    let data: Vec<u8> = (0..seconds as usize * 96_000 * 6)
+        .map(|byte| (byte * 31 % 251) as u8)
+        .collect();
+    let file = softaux_wav_testing::File::pcm(2, 96_000, 24, data).bytes();
+    let package = read_package(Cursor::new(WAV_PACKAGE), &PackageLimits::default()).unwrap();
+    let runtime = PluginRuntime::new(engine::new().unwrap()).unwrap();
+    let component = Component::new(runtime.engine(), &package.component).unwrap();
+    let mut decoder = DecoderInstance::new(
+        &runtime,
+        &component,
+        InstanceConfig {
+            kind: PluginKind::Decoder,
+            plugin: None,
+            memory_ceiling: package.manifest.memory_mib.unwrap() as usize * 1024 * 1024,
+            assets: Assets::none(),
+        },
+        DecoderLimits::default(),
+        DecoderTimeLimits::default(),
+    )
+    .unwrap();
+    let hint = SourceHint {
+        extension: Some("wav".into()),
+        media_type: None,
+    };
+    let config = OpenConfig {
+        output_sample_rate: 48_000,
+        output_channels: 2,
+        subsong: 0,
+        metadata_only: false,
+    };
+
+    let started = Instant::now();
+    let info = decoder
+        .open(Box::new(Cursor::new(file)), &hint, config, &[])
+        .unwrap();
+    let mut frames = 0u64;
+    loop {
+        let block = decoder.decode(4096).unwrap();
+        if block.is_empty() {
+            break;
+        }
+        frames += (block.len() / info.channels as usize) as u64;
+    }
+    let taken = started.elapsed().as_secs_f64();
+    let lasts = frames as f64 / f64::from(info.sample_rate);
+    let speed = lasts / taken;
+    println!(
+        "WAV, 24 bits at 96 kHz in stereo: {lasts:.1} s decoded in {:.0} ms: {speed:.0} times real time",
+        taken * 1000.0
+    );
+    speed
+}
+
+// nornheim: SOFT-138/AC2
+#[test]
+#[ignore = "a measurement, which depends on the machine"]
+fn wav_of_24_bits_at_96_khz_in_stereo_decodes_at_a_hundred_times_real_time_or_better() {
+    let speed = wav_times_real_time(60);
+
+    assert!(speed >= 100.0, "{speed:.0} times real time");
 }

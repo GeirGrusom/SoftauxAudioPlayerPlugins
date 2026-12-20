@@ -20,6 +20,10 @@ pub const MP3_PACKAGE: &[u8] =
 pub const OPUS_PACKAGE: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/opus-decoder.softaux-plugin"));
 
+/// The WAV decoder's plugin package.
+pub const WAV_PACKAGE: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/wav-decoder.softaux-plugin"));
+
 /// The equalizer's plugin package.
 pub const EQUALIZER_PACKAGE: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/equalizer.softaux-plugin"));

@@ -55,6 +55,7 @@ jobs:
           cargo test --locked --package softaux-flac --package softaux-mp3
           --package softaux-opus --package softaux-ogg
           --package softaux-dsd --package softaux-dsd-testing --package softaux-id3
+          --package softaux-wav --package softaux-wav-testing
           --package softaux-pack
           --package softaux-spectrum-levels --package softaux-equalizer-filters
           --package softaux-tempo-vocoder --package softaux-dsp-support
