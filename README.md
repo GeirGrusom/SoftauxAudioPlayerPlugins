@@ -11,6 +11,7 @@ build plugins.
 | MP3 decoder | Decodes MPEG-1, MPEG-2 and MPEG-2.5 Layer III, cuts the silence an encoder adds so that albums play without gaps, and reads ID3 tags and cover art. Seeks to an exact sample, except far into a part of a long file that has not been played, where it goes to a place worked out from the file's size. Released as `mp3-decoder-v2.0.0` |
 | Opus decoder | Plays Opus in Ogg files: mono, stereo and surround of up to eight channels, at the exact length, so that albums play without gaps. Seeks to an exact frame, reads tags and cover art, gives Opus's own loudness tags as ReplayGain, and plays through damage. Of a file of several streams one after another it plays the first. Not released yet: to be `opus-decoder-v2.0.0` |
 | DSD decoder | Plays DSD recordings in DSF files, DSD64 to DSD512, as PCM: the bits are low-pass filtered and brought to 88.2 kHz, or to 176.4 or 352.8 kHz by its one setting, with no gain, so that DSD plays 6 dB below a CD of the same music. Seeks to an exact frame, and reads the ID3 tag and cover art. Not released yet |
+| WAV decoder | Plays uncompressed WAV files: 8, 16, 24 and 32-bit whole numbers and 32 and 64-bit float, with the plain and the extensible header, of up to eight channels. Seeks to an exact frame, reads the tags of a `LIST` chunk and of an ID3 chunk, and cover art, and plays a file whose length was never written, or that was cut short, to its real end. Compressed audio in a WAV file, the telephone formats A-law and µ-law, and files of more than 4 GB (RF64) are not played. Not released yet: to be `wav-decoder-v2.0.0` |
 | Equalizer | A DSP effect: a graphic equalizer of ten bands an octave apart and a pre-amplifier, with ten presets. Released as `equalizer-v2.0.0` |
 | Scenes | A visualizer: scenes that move with the music. The first is a bunch of glowing tentacles that grow from one point and sway with what plays. Not released yet |
 | Spectrum analyser | A visualizer: how loud the music is at each pitch, as bars, a line, a heat map or a turning grid of points, by its one setting. Released as `spectrum-analyser-v2.0.0` |
@@ -37,7 +38,10 @@ Everything is licensed under GPL-3.0-only, like the player. See `LICENSE`.
 | `dsd/decoder/` | `softaux-dsd`: the DSF file, written from Sony's specification, and the conversion of DSD to PCM: a first filter that takes the bits a byte at a time through tables, and filters that halve the rate after it, all worked out from what is asked of them when a file is opened. A plain Rust library whose one dependency is the ID3 reader. Builds and is tested natively |
 | `dsd/plugin/` | The DSD plugin: the decoder contract over the library, and its `manifest.toml`. Built with WebAssembly's vector instructions (`simd128`), by `ci/pack-plugin.sh` and by the tests alike |
 | `dsd/testing/` | `softaux-dsd-testing`: what the DSD tests make their files with, a sigma-delta modulator and a DSF writer. Not part of any plugin |
-| `support/id3/` | `softaux-id3`: ID3 tags, versions 1 and 2, as the player's standard tag keys and pictures. The MP3 and the DSD decoder read their tags with it |
+| `wav/decoder/` | `softaux-wav`: the WAV file, its chunks and its format, the samples turned into 32-bit float, and its tags. A plain Rust library whose one dependency is the ID3 reader. Builds and is tested natively |
+| `wav/plugin/` | The WAV plugin: the decoder contract over the library, and its `manifest.toml` |
+| `wav/testing/` | `softaux-wav-testing`: what the WAV tests write their files with, from the format's description and with none of the reader's code: any format, chunks in any place, and lengths that are wrong. Not part of any plugin |
+| `support/id3/` | `softaux-id3`: ID3 tags, versions 1 and 2, as the player's standard tag keys and pictures. The MP3, the DSD and the WAV decoder read their tags with it |
 | `support/vorbis-comment/` | `softaux-vorbis-comment`: Vorbis comments as the player's standard tag keys, and the picture block that goes with them. The FLAC and the Opus decoder read their tags with it, so a field has the same key in both |
 | `support/ogg/` | `softaux-ogg`: the Ogg container read as pages and as the packets of one stream, past damaged and missing pages. It knows nothing of what the packets hold; the Opus decoder reads its files with it |
 | `support/ogg-testing/` | `softaux-ogg-testing`: what the tests of the Ogg reader and of the Opus decoder write their Ogg pages with, from the format's description and with none of the reader's code. Not part of any plugin |
@@ -170,6 +174,17 @@ cargo test -p softaux-dsd -- --include-ignored
 
 CI installs `ffmpeg` and runs them all.
 
+### The WAV tests
+
+No WAV file is committed. The tests write their files with `wav/testing/`.
+Uncompressed audio has one right answer, so the ignored tests compare what a
+file is played as with what `ffmpeg` gives for it value for value, and read
+files `ffmpeg` writes:
+
+```sh
+cargo test -p softaux-wav -- --include-ignored
+```
+
 ### Decoding speed
 
 Measured through the Plugin Host, with the packaged plugin, on an AMD Ryzen 9
@@ -183,6 +198,7 @@ Measured through the Plugin Host, with the packaged plugin, on an AMD Ryzen 9
 | DSD64, stereo, to 88.2 kHz (2026-12-13) | about 85 times real time |
 | DSD256, stereo, to 88.2 kHz (2026-12-13) | about 23 times real time |
 | Opus, the test streams of the standard, in stereo (2026-12-19) | 123 to 438 times real time |
+| WAV, 24 bits, 96 kHz, stereo (2026-12-20) | about 1200 times real time |
 
 ```sh
 cargo test -p softaux-plugin-tests --test speed -- --ignored --nocapture

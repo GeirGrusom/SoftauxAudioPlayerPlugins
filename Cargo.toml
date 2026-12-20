@@ -28,6 +28,9 @@ members = [
     "support/ogg-testing",
     "support/vorbis-comment",
     "tools/pack",
+    "wav/decoder",
+    "wav/plugin",
+    "wav/testing",
     "tests",
 ]
 # What builds and tests natively. The plugin crates are built for
@@ -49,6 +52,8 @@ default-members = [
     "support/ogg-testing",
     "support/vorbis-comment",
     "tools/pack",
+    "wav/decoder",
+    "wav/testing",
     "tests",
 ]
 
@@ -70,6 +75,8 @@ softaux-id3 = { path = "support/id3" }
 softaux-ogg = { path = "support/ogg" }
 softaux-ogg-testing = { path = "support/ogg-testing" }
 softaux-vorbis-comment = { path = "support/vorbis-comment" }
+softaux-wav = { path = "wav/decoder" }
+softaux-wav-testing = { path = "wav/testing" }
 softaux-equalizer-filters = { path = "equalizer/filters" }
 softaux-pack = { path = "tools/pack" }
 softaux-scenes-motion = { path = "scenes/motion" }

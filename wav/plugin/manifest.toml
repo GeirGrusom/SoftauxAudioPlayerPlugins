@@ -1,0 +1,21 @@
+[plugin]
+id = "org.softaux.decoder.wav"
+name = "WAV decoder"
+version = "2.0.0"
+kind = "decoder"
+api = "2.0"
+author = "Softaux"
+description = "Plays uncompressed WAV files."
+
+# A file's tag may hold pictures of several megabytes, which are held
+# more than once while they are read.
+[limits]
+memory_mib = 96
+
+[decoder]
+extensions = ["wav", "wave"]
+media_types = ["audio/wav", "audio/x-wav", "audio/vnd.wave"]
+
+[[decoder.formats]]
+name = "WAV"
+description = "Uncompressed PCM: 8 to 32 bits and 32 and 64-bit float, of up to eight channels"

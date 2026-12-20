@@ -2614,6 +2614,8 @@ dependencies = [
  "softaux-pack",
  "softaux-plugin-host",
  "softaux-visualization-host",
+ "softaux-wav",
+ "softaux-wav-testing",
  "wasmtime",
  "wgpu",
 ]
@@ -2678,6 +2680,26 @@ dependencies = [
 
 [[package]]
 name = "softaux-vorbis-comment"
+version = "2.0.0"
+
+[[package]]
+name = "softaux-wav"
+version = "2.0.0"
+dependencies = [
+ "softaux-id3",
+ "softaux-wav-testing",
+]
+
+[[package]]
+name = "softaux-wav-plugin"
+version = "2.0.0"
+dependencies = [
+ "softaux-wav",
+ "wit-bindgen",
+]
+
+[[package]]
+name = "softaux-wav-testing"
 version = "2.0.0"
 
 [[package]]
