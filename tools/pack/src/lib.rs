@@ -1,10 +1,13 @@
 //! Makes a plugin module built for `wasm32-unknown-unknown` into a component
 //! and writes its plugin package: a zip archive holding `manifest.toml`,
-//! `plugin.wasm` and the plugin's presets under `presets/`, the layout the
-//! player's Plugin Host reads.
+//! `plugin.wasm`, the plugin's `CREDITS.toml` when it contains work of
+//! others, and its presets under `presets/`, the layout the player's
+//! Plugin Host reads.
 //!
 //! The same bytes in give the same package out: entries carry no time of
 //! their own, and presets are written in name order.
+
+pub mod credits;
 
 use std::io::{Cursor, Write};
 use std::path::Path;
@@ -55,20 +58,33 @@ pub fn presets_beside(manifest: &Path) -> Result<Vec<Preset>, String> {
 }
 
 /// The plugin package holding `manifest`, the component made of `module`,
-/// and `presets` under `presets/`, in name order whatever order they are
-/// given in.
-pub fn package(module: &[u8], manifest: &[u8], presets: &[Preset]) -> Result<Vec<u8>, String> {
-    archive(&component(module)?, manifest, presets)
+/// `credits` as its `CREDITS.toml` when it has one, and `presets` under
+/// `presets/`, in name order whatever order they are given in.
+pub fn package(
+    module: &[u8],
+    manifest: &[u8],
+    credits: Option<&[u8]>,
+    presets: &[Preset],
+) -> Result<Vec<u8>, String> {
+    archive(&component(module)?, manifest, credits, presets)
 }
 
 /// The archive a plugin package is, of a component that has been made.
-pub fn archive(component: &[u8], manifest: &[u8], presets: &[Preset]) -> Result<Vec<u8>, String> {
+pub fn archive(
+    component: &[u8],
+    manifest: &[u8],
+    credits: Option<&[u8]>,
+    presets: &[Preset],
+) -> Result<Vec<u8>, String> {
     let mut presets: Vec<&Preset> = presets.iter().collect();
     presets.sort();
     let mut entries = vec![
         ("manifest.toml".to_owned(), manifest),
         ("plugin.wasm".to_owned(), component),
     ];
+    if let Some(credits) = credits {
+        entries.push(("CREDITS.toml".to_owned(), credits));
+    }
     for (name, contents) in presets {
         entries.push((format!("presets/{name}"), contents));
     }
@@ -145,7 +161,7 @@ mod tests {
     fn presets_are_packed_under_presets_in_name_order() {
         let presets = [preset("Rock.toml", "a = 1"), preset("Flat.toml", "a = 0")];
 
-        let package = archive(b"component", b"manifest", &presets).unwrap();
+        let package = archive(b"component", b"manifest", None, &presets).unwrap();
 
         assert_eq!(
             entries(package),
@@ -161,7 +177,13 @@ mod tests {
     // nornheim: SOFT-56
     #[test]
     fn preset_is_packed_with_the_contents_of_its_file() {
-        let package = archive(b"component", b"manifest", &[preset("Flat.toml", "a = 0")]).unwrap();
+        let package = archive(
+            b"component",
+            b"manifest",
+            None,
+            &[preset("Flat.toml", "a = 0")],
+        )
+        .unwrap();
 
         let mut archive = zip::ZipArchive::new(Cursor::new(package)).unwrap();
         let mut contents = String::new();
@@ -173,10 +195,40 @@ mod tests {
         assert_eq!(contents, "a = 0");
     }
 
+    // nornheim: SOFT-148/AC9
+    #[test]
+    fn credits_are_packed_as_credits_toml_after_the_component() {
+        let presets = [preset("Flat.toml", "a = 0")];
+
+        let package = archive(b"component", b"manifest", Some(b"credits"), &presets).unwrap();
+
+        assert_eq!(
+            entries(package),
+            [
+                "manifest.toml",
+                "plugin.wasm",
+                "CREDITS.toml",
+                "presets/Flat.toml"
+            ]
+        );
+    }
+
+    // nornheim: SOFT-148/AC9
+    #[test]
+    fn credits_are_packed_with_the_text_they_were_given_as() {
+        let package = archive(b"component", b"manifest", Some(b"[[work]]"), &[]).unwrap();
+
+        let mut archive = zip::ZipArchive::new(Cursor::new(package)).unwrap();
+        let mut contents = String::new();
+        std::io::Read::read_to_string(&mut archive.by_name("CREDITS.toml").unwrap(), &mut contents)
+            .unwrap();
+        assert_eq!(contents, "[[work]]");
+    }
+
     // nornheim: SOFT-56
     #[test]
     fn plugin_without_presets_is_packed_as_its_manifest_and_component_alone() {
-        let package = archive(b"component", b"manifest", &[]).unwrap();
+        let package = archive(b"component", b"manifest", None, &[]).unwrap();
 
         assert_eq!(entries(package), ["manifest.toml", "plugin.wasm"]);
     }
@@ -186,8 +238,14 @@ mod tests {
     fn presets_given_in_another_order_give_the_same_package() {
         let (flat, rock) = (preset("Flat.toml", "a = 0"), preset("Rock.toml", "a = 1"));
 
-        let one = archive(b"component", b"manifest", &[flat.clone(), rock.clone()]).unwrap();
-        let other = archive(b"component", b"manifest", &[rock, flat]).unwrap();
+        let one = archive(
+            b"component",
+            b"manifest",
+            None,
+            &[flat.clone(), rock.clone()],
+        )
+        .unwrap();
+        let other = archive(b"component", b"manifest", None, &[rock, flat]).unwrap();
 
         assert!(one == other);
     }
@@ -231,7 +289,7 @@ mod tests {
     // nornheim: SOFT-45
     #[test]
     fn bytes_that_are_not_a_module_are_refused() {
-        let error = package(b"not a module", b"", &[]).unwrap_err();
+        let error = package(b"not a module", b"", None, &[]).unwrap_err();
 
         assert!(error.contains("magic"), "the whole error: {error}");
     }

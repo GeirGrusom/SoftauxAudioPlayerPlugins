@@ -96,6 +96,10 @@ pollster = "0.4"
 # The same versions as the player at the commit in wit/PLAYER_COMMIT, so a
 # plugin is made into a component the way the player's own fixtures are.
 wit-bindgen = "=0.63.0"
+# For the credits the pack tool makes from Cargo's dependency graph.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
 wit-component = "0.263"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 

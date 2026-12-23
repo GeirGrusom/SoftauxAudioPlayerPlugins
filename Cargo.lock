@@ -2569,6 +2569,9 @@ dependencies = [
 name = "softaux-pack"
 version = "2.0.0"
 dependencies = [
+ "serde",
+ "serde_json",
+ "toml",
  "wit-component 0.263.0",
  "zip",
 ]
@@ -2618,6 +2621,7 @@ dependencies = [
  "softaux-wav-testing",
  "wasmtime",
  "wgpu",
+ "zip",
 ]
 
 [[package]]
