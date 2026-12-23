@@ -2452,8 +2452,8 @@ dependencies = [
 
 [[package]]
 name = "softaux-audio-engine"
-version = "0.1.0"
-source = "git+https://github.com/GeirGrusom/SoftauxAudioPlayer?rev=478c9ddeeb1489468fac74d48e915aa36c35b7bb#478c9ddeeb1489468fac74d48e915aa36c35b7bb"
+version = "2.0.0"
+source = "git+https://github.com/GeirGrusom/SoftauxAudioPlayer?rev=89c79bcd8db6594f5e5a60c50aa4f875874f1164#89c79bcd8db6594f5e5a60c50aa4f875874f1164"
 dependencies = [
  "rtrb",
  "rubato",
@@ -2578,8 +2578,8 @@ dependencies = [
 
 [[package]]
 name = "softaux-platform"
-version = "0.1.0"
-source = "git+https://github.com/GeirGrusom/SoftauxAudioPlayer?rev=478c9ddeeb1489468fac74d48e915aa36c35b7bb#478c9ddeeb1489468fac74d48e915aa36c35b7bb"
+version = "2.0.0"
+source = "git+https://github.com/GeirGrusom/SoftauxAudioPlayer?rev=89c79bcd8db6594f5e5a60c50aa4f875874f1164#89c79bcd8db6594f5e5a60c50aa4f875874f1164"
 dependencies = [
  "audio_thread_priority",
  "cpal",
@@ -2589,8 +2589,8 @@ dependencies = [
 
 [[package]]
 name = "softaux-plugin-host"
-version = "0.1.0"
-source = "git+https://github.com/GeirGrusom/SoftauxAudioPlayer?rev=478c9ddeeb1489468fac74d48e915aa36c35b7bb#478c9ddeeb1489468fac74d48e915aa36c35b7bb"
+version = "2.0.0"
+source = "git+https://github.com/GeirGrusom/SoftauxAudioPlayer?rev=89c79bcd8db6594f5e5a60c50aa4f875874f1164#89c79bcd8db6594f5e5a60c50aa4f875874f1164"
 dependencies = [
  "semver",
  "serde",
@@ -2671,8 +2671,8 @@ version = "2.0.0"
 
 [[package]]
 name = "softaux-visualization-host"
-version = "0.1.0"
-source = "git+https://github.com/GeirGrusom/SoftauxAudioPlayer?rev=478c9ddeeb1489468fac74d48e915aa36c35b7bb#478c9ddeeb1489468fac74d48e915aa36c35b7bb"
+version = "2.0.0"
+source = "git+https://github.com/GeirGrusom/SoftauxAudioPlayer?rev=89c79bcd8db6594f5e5a60c50aa4f875874f1164#89c79bcd8db6594f5e5a60c50aa4f875874f1164"
 dependencies = [
  "pollster",
  "softaux-audio-engine",
