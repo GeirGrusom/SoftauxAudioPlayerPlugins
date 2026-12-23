@@ -2473,7 +2473,7 @@ dependencies = [
 
 [[package]]
 name = "softaux-dsd-plugin"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "softaux-dsd",
  "wit-bindgen",
@@ -2493,7 +2493,7 @@ version = "2.0.0"
 
 [[package]]
 name = "softaux-equalizer-plugin"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "softaux-dsp-support",
  "softaux-equalizer-filters",
@@ -2510,7 +2510,7 @@ dependencies = [
 
 [[package]]
 name = "softaux-flac-plugin"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "softaux-flac",
  "wit-bindgen",
@@ -2530,7 +2530,7 @@ dependencies = [
 
 [[package]]
 name = "softaux-mp3-plugin"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "softaux-mp3",
  "wit-bindgen",
@@ -2559,7 +2559,7 @@ dependencies = [
 
 [[package]]
 name = "softaux-opus-plugin"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "softaux-opus",
  "wit-bindgen",
@@ -2650,7 +2650,7 @@ version = "2.0.0"
 
 [[package]]
 name = "softaux-spectrum-plugin"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "softaux-spectrum-levels",
  "wit-bindgen",
@@ -2658,7 +2658,7 @@ dependencies = [
 
 [[package]]
 name = "softaux-tempo-plugin"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "softaux-dsp-support",
  "softaux-tempo-vocoder",
@@ -2696,7 +2696,7 @@ dependencies = [
 
 [[package]]
 name = "softaux-wav-plugin"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "softaux-wav",
  "wit-bindgen",
