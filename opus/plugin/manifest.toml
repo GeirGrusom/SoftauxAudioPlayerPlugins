@@ -1,7 +1,7 @@
 [plugin]
 id = "org.softaux.decoder.opus"
 name = "Opus decoder"
-version = "2.0.0"
+version = "2.0.1"
 kind = "decoder"
 api = "2.0"
 author = "Softaux"

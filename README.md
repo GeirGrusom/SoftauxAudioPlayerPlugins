@@ -34,7 +34,7 @@ Everything is licensed under GPL-3.0-only, like the player. See `LICENSE`.
 | `mp3/decoder/` | `softaux-mp3`: what the player needs of an MP3 file around its decoding: whether a file is MP3, its ID3 tags and pictures, its format and its length, playing it without what the encoder added, and seeking. The decoding of an MP3 frame is the [`nanomp3`](https://crates.io/crates/nanomp3) crate's, a port of minimp3 to safe Rust (MIT or Apache-2.0), which with `opuscule` below is all this repository takes of codecs from others. Builds and is tested natively |
 | `mp3/plugin/` | The MP3 plugin: the decoder contract over the library, and its `manifest.toml` |
 | `opus/decoder/` | `softaux-opus`: what the player needs of an Opus file around its decoding: whether a file is Opus, its format and its exact length, its tags and pictures, playing it without what the encoder added, with the header's gain applied and surround channels in the player's order, and seeking to the frame. The decoding of an Opus packet is the [`opuscule`](https://crates.io/crates/opuscule) crate's, a translation of the reference decoder to safe Rust (MPL-2.0, and the reference decoder's BSD licence). Builds and is tested natively |
-| `opus/plugin/` | The Opus plugin: the decoder contract over the library, its `manifest.toml`, and `NOTICE`, the licences of `opuscule` and of the reference decoder it was translated from, which a release holds beside the package |
+| `opus/plugin/` | The Opus plugin: the decoder contract over the library, its `manifest.toml`, `works.toml`, which names the reference decoder `opuscule` was translated from for the package's credits, and `NOTICE`, the licences of both, which a release holds beside the package |
 | `dsd/decoder/` | `softaux-dsd`: the DSF file, written from Sony's specification, and the conversion of DSD to PCM: a first filter that takes the bits a byte at a time through tables, and filters that halve the rate after it, all worked out from what is asked of them when a file is opened. A plain Rust library whose one dependency is the ID3 reader. Builds and is tested natively |
 | `dsd/plugin/` | The DSD plugin: the decoder contract over the library, and its `manifest.toml`. Built with WebAssembly's vector instructions (`simd128`), by `ci/pack-plugin.sh` and by the tests alike |
 | `dsd/testing/` | `softaux-dsd-testing`: what the DSD tests make their files with, a sigma-delta modulator and a DSF writer. Not part of any plugin |
@@ -45,7 +45,7 @@ Everything is licensed under GPL-3.0-only, like the player. See `LICENSE`.
 | `support/vorbis-comment/` | `softaux-vorbis-comment`: Vorbis comments as the player's standard tag keys, and the picture block that goes with them. The FLAC and the Opus decoder read their tags with it, so a field has the same key in both |
 | `support/ogg/` | `softaux-ogg`: the Ogg container read as pages and as the packets of one stream, past damaged and missing pages. It knows nothing of what the packets hold; the Opus decoder reads its files with it |
 | `support/ogg-testing/` | `softaux-ogg-testing`: what the tests of the Ogg reader and of the Opus decoder write their Ogg pages with, from the format's description and with none of the reader's code. Not part of any plugin |
-| `tools/pack/` | `softaux-pack`: makes a built plugin module into a component and writes its package |
+| `tools/pack/` | `softaux-pack`: makes a built plugin module into a component, makes its `CREDITS.toml`, and writes its package |
 | `equalizer/filters/` | `softaux-equalizer-filters`: the equalizer's ten peaking filters and pre-amplifier, with settings that are approached without a click. A plain Rust library with no dependencies |
 | `equalizer/plugin/` | The equalizer plugin: the DSP contract over the library, its `manifest.toml`, and its presets in `presets/` |
 | `support/dsp/` | `softaux-dsp-support`: what a DSP plugin needs so as not to allocate while it processes, the block arena. The one crate here with `unsafe` code outside the generated bindings and one test's allocator (`tempo/vocoder/tests/allocation.rs`, which counts requests); both run under Miri in CI |
@@ -251,6 +251,16 @@ there.
 
 A plugin's presets are the files of the `presets` directory beside its
 manifest; they go into the package.
+
+A package holds a `CREDITS.toml`: the works of others the plugin contains,
+which the player lists in its credits and in the plugin's details. The pack
+tool makes it. The crates come from Cargo's dependency graph of the plugin,
+as built for `wasm32-unknown-unknown`, each with its version, authors,
+licence and its page on crates.io. What a plugin contains that is not a
+crate is named by hand in a `works.toml` beside its manifest, in the same
+form, with the notice its licence asks for; the Opus decoder names the
+reference decoder there. A player from before `CREDITS.toml` refuses a
+package that holds one.
 
 The package can be built the same way anywhere, and the same commit gives the
 same bytes:

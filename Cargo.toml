@@ -86,8 +86,8 @@ softaux-tempo-vocoder = { path = "tempo/vocoder" }
 # The player's Plugin Host, which the tests load the plugins through, at the
 # commit the interface copy was taken from: keep `rev` the same as
 # wit/PLAYER_COMMIT. Wasmtime is the version that commit pins.
-softaux-plugin-host = { git = "https://github.com/GeirGrusom/SoftauxAudioPlayer", rev = "478c9ddeeb1489468fac74d48e915aa36c35b7bb" }
-softaux-visualization-host = { git = "https://github.com/GeirGrusom/SoftauxAudioPlayer", rev = "478c9ddeeb1489468fac74d48e915aa36c35b7bb" }
+softaux-plugin-host = { git = "https://github.com/GeirGrusom/SoftauxAudioPlayer", rev = "89c79bcd8db6594f5e5a60c50aa4f875874f1164" }
+softaux-visualization-host = { git = "https://github.com/GeirGrusom/SoftauxAudioPlayer", rev = "89c79bcd8db6594f5e5a60c50aa4f875874f1164" }
 wasmtime = { version = "=51.0.0", default-features = false }
 # For the tests that draw: a GPU device to hand the Visualization Host, of
 # the version the player pins.
@@ -96,6 +96,10 @@ pollster = "0.4"
 # The same versions as the player at the commit in wit/PLAYER_COMMIT, so a
 # plugin is made into a component the way the player's own fixtures are.
 wit-bindgen = "=0.63.0"
+# For the credits the pack tool makes from Cargo's dependency graph.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
 wit-component = "0.263"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
